@@ -87,7 +87,7 @@ Map<String, dynamic> _outbound(ProxyProfile p, ConfigOptions options) {
       'type': 'vmess',
       ...server,
       'uuid': p.username,
-      'security': o[ProfileOption.encryption] ?? 'auto',
+      'security': _vmessCipher(p),
       'alter_id': int.tryParse(o[ProfileOption.alterId] ?? '') ?? 0,
       'packet_encoding': packetEncoding,
       ..._stream(p, options),
@@ -231,6 +231,13 @@ Map<String, dynamic> _outbound(ProxyProfile p, ConfigOptions options) {
       '${p.protocol.name} does not run on sing-box',
     ),
   });
+}
+
+/// sing-box turns `auto` into the `zero` cipher inside TLS, which current Xray
+/// servers reject.
+String _vmessCipher(ProxyProfile p) {
+  final cipher = p.options[ProfileOption.encryption] ?? 'auto';
+  return cipher == 'auto' && p.tls.enabled ? 'aes-128-gcm' : cipher;
 }
 
 int? _int(String? text) => int.tryParse(text ?? '');

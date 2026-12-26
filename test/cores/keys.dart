@@ -88,11 +88,17 @@ class TestKeys {
       }
     }
 
+    // REALITY hides an ML-DSA-65 signature only in a handshake whose
+    // certificate chain is longer than 3500 bytes.
+    final longChain = File('${keys._dir.path}/chain.pem');
+    await longChain.writeAsString(
+      List.filled(6, block('CERTIFICATE')).join('\n'),
+    );
     keys.realityTarget = await HttpServer.bindSecure(
       InternetAddress.loopbackIPv4,
       0,
       SecurityContext()
-        ..useCertificateChain(keys.certificatePath)
+        ..useCertificateChain(longChain.path)
         ..usePrivateKey(keys.keyPath),
     );
     keys.realityTarget.listen((r) => r.response.close());

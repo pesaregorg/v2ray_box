@@ -63,7 +63,7 @@ Future<String?> _carry(
     final local = engine == CoreEngine.xray ? spec.httpPort : spec.socksPort;
     client = await RunningCore.start(
       engine,
-      buildConfigText(spec),
+      buildStartRequest(spec).config,
       waitFor: [local],
     );
     final body = await fetchThrough(local, host: c.fetchHost);
@@ -78,6 +78,14 @@ Future<String?> _carry(
     await server.stop();
   }
 }
+
+const _directHop = ProxyProfile(
+  protocol: ProxyProtocol.custom,
+  address: '',
+  port: 0,
+  rawEngine: CoreEngine.singbox,
+  rawOutbound: {'type': 'direct', 'connect_timeout': '5s'},
+);
 
 void main() {
   final results = <String>[];
@@ -103,7 +111,7 @@ void main() {
       for (final c in buildMatrix(keys)) {
         if (only != null && !c.name.contains(only)) continue;
         for (final engine in CoreEngine.values) {
-          ProxyProfile profileFor(int port) => ProxyProfile.parse(
+          ProxyProfile parse(int port) => ProxyProfile.parse(
             c.link
                 .replaceAll('{port}', '$port')
                 .replaceAll(
@@ -113,13 +121,19 @@ void main() {
                   'security=tls&sni=$serverName&${engine == CoreEngine.xray ? 'pcs=${keys.certificateSha256}' : 'insecure=1'}',
                 ),
           );
+          // On macOS sing-box connects WireGuard's socket in a way that cannot
+          // reach the same host; any detour uses an ordinary socket.
+          ProxyProfile profileFor(int port) =>
+              c.name == 'wireguard' && engine == CoreEngine.singbox
+              ? parse(port).copyWith(detour: _directHop)
+              : parse(port);
           final profile = profileFor(12345);
           final reason = profile.unsupportedReason(engine);
           if (reason != null) {
             results.add('${c.name} | ${engine.value} | unsupported: $reason');
             continue;
           }
-          final config = buildConfigText(
+          final config = buildStartRequest(
             ConnectionSpec(
               engine: engine,
               mode: VpnMode.proxy,
@@ -127,7 +141,7 @@ void main() {
               profiles: [profile],
               options: c.options,
             ),
-          );
+          ).config;
           final complaint = await checkConfig(engine, config);
           if (complaint.isNotEmpty) {
             failures.add('${c.name} on ${engine.value} rejected: $complaint');

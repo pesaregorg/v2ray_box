@@ -233,10 +233,7 @@ Iterable<Map<String, dynamic>> _rules(
 }
 
 Map<String, dynamic> _portFields(List<String> ports) {
-  final single = [
-    for (final p in ports)
-      if (int.tryParse(p) case final port?) port,
-  ];
+  final single = [for (final p in ports) ?int.tryParse(p)];
   final ranges = [
     for (final p in ports)
       if (p.contains('-')) p.replaceFirst('-', ':'),

@@ -10,7 +10,13 @@ import 'routing_options.dart';
 import 'xray_outbound.dart';
 
 const _dnsRemote = 'dns-remote';
-const _dnsDirect = 'dns-direct';
+
+/// Tag of the resolver that is reached without the proxy.
+const dnsDirectTag = 'dns-direct';
+
+/// Android forbids listing the network interfaces, which Xray does to pick a
+/// name when none is given.
+const androidTunName = 'xray0';
 
 /// The Xray-core configuration for [spec].
 Map<String, dynamic> buildXrayConfig(ConnectionSpec spec) {
@@ -61,7 +67,7 @@ Map<String, dynamic> buildXrayConfig(ConnectionSpec spec) {
       if (group) 'balancers': [_balancer(spec)],
       'rules': [
         {
-          'inboundTag': [_dnsDirect],
+          'inboundTag': [dnsDirectTag],
           'outboundTag': 'direct',
         },
         {
@@ -79,7 +85,8 @@ Map<String, dynamic> buildXrayConfig(ConnectionSpec spec) {
         if (group) {'network': 'tcp,udp', ...proxy},
       ],
     },
-    if (group && spec.group == OutboundGroupType.urlTest)
+    // Load balancing needs it too, to skip servers that do not answer.
+    if (group)
       'observatory': {
         'subjectSelector': ['proxy-'],
         'probeURL': o.connectionTestUrl,
@@ -92,6 +99,8 @@ Map<String, dynamic> buildXrayConfig(ConnectionSpec spec) {
 
 Map<String, String> xrayEnvironment(ConnectionSpec spec) => {
   if (spec.dataDirectory.isNotEmpty) 'xray.location.asset': spec.dataDirectory,
+  // Lets libXray drop open connections when the network changes.
+  if (spec.isAndroid) 'libxray.conntrack': 'true',
 };
 
 Map<String, dynamic> xrayLog(LogLevel level) => {
@@ -124,6 +133,7 @@ Map<String, dynamic> xrayTunInbound(
     'tag': 'tun-in',
     'protocol': 'tun',
     'settings': {
+      if (spec.isAndroid) 'name': androidTunName,
       'mtu': o.tun.mtu,
       // On mobile the system service configures the device.
       if (spec.isDesktop) ...{
@@ -206,7 +216,7 @@ Map<String, dynamic> _dns(ConnectionSpec spec, {required bool fakeDns}) {
     'servers': [
       {
         ..._dnsServer(direct),
-        'tag': _dnsDirect,
+        'tag': dnsDirectTag,
         'domains': [
           ...servers,
           if (!isIp(remote.host)) 'full:${remote.host}',
@@ -220,6 +230,13 @@ Map<String, dynamic> _dns(ConnectionSpec spec, {required bool fakeDns}) {
     ],
   };
 }
+
+/// A resolver for server names only (auxiliary instances).
+Map<String, dynamic> xrayDirectDns(ConfigOptions o) => {
+  'servers': [
+    {..._dnsServer(DnsAddress.parseDirect(o.dns.direct)), 'tag': dnsDirectTag},
+  ],
+};
 
 Map<String, dynamic> _dnsServer(DnsAddress a) {
   final host = a.host.contains(':') ? '[${a.host}]' : a.host;
