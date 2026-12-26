@@ -35,9 +35,14 @@ macos, windows, linux
 
 android, ios
   Builds the cores from source; see the guide for what that needs. Options
-  after -- are passed on to the build scripts.
+  after -- are passed on to the build scripts. For ios it also copies the
+  packet tunnel sources into ios/XrayTunnel and ios/SingboxTunnel; copy them
+  again after every upgrade of v2ray_box.
 
   --core xray|sing-box        Build one core only (default: both)
+  --sources-only              ios: copy the sources without building
+  --aux                       ios: also copy the sources that put sing-box
+                              into the app itself (real-delay ping)
 ''';
 
 /// Runs the tool with command line [arguments] for the Flutter app in [app].
@@ -64,6 +69,8 @@ Future<void> runSetup(
   final arch = option('--arch');
   final core = option('--core');
   final force = own.remove('--force');
+  final sourcesOnly = own.remove('--sources-only');
+  final aux = own.remove('--aux');
   if (own.length != 1) {
     throw SetupException('Unknown arguments: ${own.join(' ')}\n\n$_usage');
   }
@@ -103,7 +110,21 @@ Future<void> runSetup(
       if (arch != null) {
         throw SetupException('--arch does not apply to $platform');
       }
-      await _buildCores(app, platform, core, passedOn);
+      if ((sourcesOnly || aux) && platform != 'ios') {
+        throw const SetupException(
+          '--sources-only and --aux only apply to ios',
+        );
+      }
+      if (!sourcesOnly) await _buildCores(app, platform, core, passedOn);
+      if (platform == 'ios') {
+        await _runScript(platform, 'copy_ios_tunnel.sh', [
+          '--project-root',
+          app.absolute.path,
+          if (core != 'sing-box') 'xray',
+          if (core != 'xray') 'singbox',
+          if (aux) 'aux',
+        ]);
+      }
   }
 }
 
@@ -326,32 +347,42 @@ Future<void> _buildCores(
   String? core,
   List<String> options,
 ) async {
+  for (final name in ['xray', 'singbox']) {
+    if (core != null && core.replaceAll('-', '') != name) continue;
+    await _runScript(platform, 'build_${platform}_lib$name.sh', [
+      '--project-root',
+      app.absolute.path,
+      ...options,
+    ]);
+  }
+}
+
+/// Runs a script of this package's `scripts` directory to its end.
+Future<void> _runScript(
+  String platform,
+  String name,
+  List<String> arguments,
+) async {
   final library = await Isolate.resolvePackageUri(
     Uri.parse('package:v2ray_box/v2ray_box.dart'),
   );
   if (library == null) {
     throw const SetupException('Cannot find the v2ray_box package');
   }
-  final scripts = library.resolve(
-    '../scripts/${platform == 'ios' ? 'apple' : platform}/',
+  final script = File.fromUri(
+    library.resolve(
+      '../scripts/${platform == 'ios' ? 'apple' : platform}/$name',
+    ),
   );
-  for (final name in ['xray', 'singbox']) {
-    if (core != null && core.replaceAll('-', '') != name) continue;
-    final script = File.fromUri(
-      scripts.resolve('build_${platform}_lib$name.sh'),
-    );
-    if (!script.existsSync()) {
-      throw SetupException('${script.path} is missing from the package');
-    }
-    // Through bash, because pub does not keep the permission to execute.
-    final process = await Process.start('bash', [
-      script.path,
-      '--project-root',
-      app.absolute.path,
-      ...options,
-    ], mode: ProcessStartMode.inheritStdio);
-    if (await process.exitCode != 0) {
-      throw SetupException('${script.path} failed');
-    }
+  if (!script.existsSync()) {
+    throw SetupException('${script.path} is missing from the package');
+  }
+  // Through bash, because pub does not keep the permission to execute.
+  final process = await Process.start('bash', [
+    script.path,
+    ...arguments,
+  ], mode: ProcessStartMode.inheritStdio);
+  if (await process.exitCode != 0) {
+    throw SetupException('${script.path} failed');
   }
 }
