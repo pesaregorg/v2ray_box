@@ -69,6 +69,12 @@ the UAC prompt. Watch for console windows flashing up.
 
 ## Changes needed in the Dart core
 
+Status after the lead's review (2026-12-26): item 1 is fixed (split routes on
+Linux), item 3 is closed for Xray on Windows (`misconfigtun`) and documented
+for the rest, item 6 is fixed (`.gitignore`, `.pubignore`), item 7 is fixed
+(`setup ios` also copies the tunnel sources; `--sources-only`, `--aux`), and
+desktop now starts in proxy mode. Items 2, 4, 5 and 8 stand.
+
 1. **Xray on Linux, VPN mode: traffic can bypass the tunnel without an error.**
    The builder writes `autoSystemRoutingTable: ["0.0.0.0/0"]`. Xray adds that
    route with metric 1, which loses against a default route with metric 0
