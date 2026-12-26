@@ -8,11 +8,7 @@
 	</array>
 	<key>com.apple.security.application-groups</key>
 	<array>
-		<string>group.com.example.v2rayBoxExample</string>
-	</array>
-	<key>keychain-access-groups</key>
-	<array>
-		<string>$(AppIdentifierPrefix)group.com.example.v2rayBoxExample</string>
+		<string>$(V2RAY_BOX_APP_GROUP)</string>
 	</array>
 </dict>
 </plist>

@@ -1,43 +1,26 @@
-#
-# To learn more about a Podspec see http://guides.cocoapods.org/syntax/podspec.html.
-# Run `pod lib lint v2ray_box.podspec` to validate before publishing.
-#
 Pod::Spec.new do |s|
   s.name             = 'v2ray_box'
-  s.version          = '1.0.0'
-  s.summary          = 'V2Ray VPN plugin for Flutter with dual-core support (Xray-core & sing-box)'
+  s.version          = '2.0.0'
+  s.summary          = 'Flutter VPN and proxy plugin with Xray-core and sing-box.'
   s.description      = <<-DESC
-A Flutter plugin for V2Ray VPN functionality supporting both Xray-core and sing-box engines.
-
-Build Libbox.xcframework from the official SagerNet/sing-box repository
-and place it in your app's ios/Frameworks/ directory.
-LibXray.xcframework is used by the PacketTunnel extension target and should
-be linked there (not in the v2ray_box pod target) to avoid duplicate Go symbols.
+Controls packet tunnel extensions that run Xray-core or sing-box. The app target
+needs no core framework; LibXray.xcframework and Libbox.xcframework are linked
+into the extension targets.
                        DESC
-  s.homepage         = 'https://github.com/example/v2ray_box'
-  s.license          = { :file => '../LICENSE' }
-  s.author           = { 'Your Company' => 'email@example.com' }
+  s.homepage         = 'https://github.com/pesaregorg/v2ray_box'
+  s.license          = { :type => 'MIT', :file => '../LICENSE' }
+  s.author           = { 'Mohammad Masoudi' => 'https://github.com/pesaregorg' }
   s.source           = { :path => '.' }
-  s.source_files     = 'Classes/**/*'
+  s.source_files     = 'v2ray_box/Sources/v2ray_box/**/*.swift'
+  s.resource_bundles = {
+    'v2ray_box_privacy' => ['v2ray_box/Sources/v2ray_box/PrivacyInfo.xcprivacy']
+  }
   s.dependency 'Flutter'
   s.platform         = :ios, '15.0'
-  
-  # Core frameworks are NOT bundled with this plugin package.
-  # Build/copy Libbox.xcframework into ios/Frameworks/ before pod install.
-  s.vendored_frameworks = [
-    'Frameworks/Libbox.xcframework'
-  ]
-  
-  s.frameworks = 'NetworkExtension'
-  s.libraries = 'resolv'
-  
-  s.pod_target_xcconfig = { 
-    'DEFINES_MODULE' => 'YES', 
-    'EXCLUDED_ARCHS[sdk=iphonesimulator*]' => 'i386',
-    'OTHER_LDFLAGS' => '-ObjC'
+  s.swift_version    = '5.0'
+  s.frameworks       = 'NetworkExtension'
+  s.pod_target_xcconfig = {
+    'DEFINES_MODULE' => 'YES',
+    'EXCLUDED_ARCHS[sdk=iphonesimulator*]' => 'i386'
   }
-  s.swift_version = '5.0'
-
-  # Privacy manifest
-  s.resource_bundles = {'v2ray_box_privacy' => ['Resources/PrivacyInfo.xcprivacy']}
 end
