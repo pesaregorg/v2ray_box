@@ -43,6 +43,8 @@ with adb input, against a local Xray server whose access log was read:
 | Core JSON of each core: copy from the app, paste, connect | server log |
 | Live speed under load, session and total traffic | watched on the screen |
 | Per-app: only Chrome | Chrome in the tunnel, adb shell not |
+| Configuration the core refuses | Xray's own words as a message, back to disconnected |
+| Subscription updated with its button | fetched again, delays kept |
 | Settings change while connected | banner, reconnect applies it |
 | Region rule without data, download of the data, connect | the message, 28.1 MB from GitHub, traffic |
 | Log with levels, running configuration, check by Xray | on the screen |

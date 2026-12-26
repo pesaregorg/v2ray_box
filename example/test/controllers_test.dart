@@ -132,6 +132,11 @@ void main() {
     await settings.changeApp((a) => a.copyWith(startOnBoot: true));
     expect(c.read(connectionControllerProvider).needsReconnect, false);
     expect(platform.setups.last.android.startOnBoot, true);
+    await settings.changeApp((a) => a.copyWith(killSwitch: true));
+    expect(platform.setups.last.ios.killSwitch, true);
+    expect(c.read(connectionControllerProvider).needsReconnect, true);
+    await connection().connect();
+    await settle();
 
     await settings.changeOptions((o) => o.copyWith(ipv6Mode: Ipv6Mode.only));
     expect(c.read(connectionControllerProvider).needsReconnect, true);

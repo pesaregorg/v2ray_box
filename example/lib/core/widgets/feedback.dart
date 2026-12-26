@@ -9,7 +9,11 @@ final messengerKey = GlobalKey<ScaffoldMessengerState>();
 void showMessage(String text) => messengerKey.currentState
   ?..hideCurrentSnackBar()
   ..showSnackBar(
-    SnackBar(content: Text(text, maxLines: 6, overflow: TextOverflow.ellipsis)),
+    SnackBar(
+      content: Text(text, maxLines: 6, overflow: TextOverflow.ellipsis),
+      // A core explains itself at length.
+      duration: Duration(seconds: 4 + text.length ~/ 40),
+    ),
   );
 
 /// Runs [action] for a button and shows its failure as a message. True when it
