@@ -397,11 +397,17 @@ class V2rayBoxDesktop extends V2rayBoxPlatform {
     final accepted = engine == CoreEngine.xray
         ? await core.exitCode != 23
         : core.lastWords.contains('start service');
+    var message = core.lastWords;
+    if (message.contains('autoSystemDnsToGateway')) {
+      message =
+          'With Xray, VPN mode needs systemd-resolved on Linux; sing-box does '
+          'without. $message';
+    }
     return V2rayBoxException(
       accepted
           ? V2rayBoxErrorCode.startFailed
           : V2rayBoxErrorCode.invalidConfig,
-      core.lastWords,
+      message,
     );
   }
 
