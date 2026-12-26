@@ -184,7 +184,8 @@ standard codec.
 
 Failures are `FlutterError` / `PlatformException` with a code from
 `V2rayBoxErrorCode` (`unsupported`, `core_missing`, `permission_denied`,
-`invalid_config`, `start_failed`, `busy`) and the real reason as the message.
+`invalid_config`, `start_failed`, `elevation_denied`, `busy`; the Dart layer
+adds `network` for failed downloads) and the real reason as the message.
 A method that does not apply to the platform returns the neutral value shown
 in the interface docs (empty list, null), not an error.
 
@@ -318,8 +319,9 @@ must not need any geo file: LAN bypass uses literal CIDR lists.
 
 - Xray: libXray AAR in-process, `Invoke` JSON API version 3 (`runXray`,
   `stopXray`, `testXray`, `xrayVersion`), `RegisterDialerController` for
-  `VpnService.protect`. The AAR stays `compileOnly`; its absence at runtime is
-  `core_missing`, not a crash.
+  `VpnService.protect`. The AAR is bound by reflection, so the plugin compiles
+  and runs with or without it; its absence at runtime is `core_missing`, not a
+  crash.
 - sing-box: `libsingbox.so` executable from `nativeLibraryDir`, run with
   `run -c stdin -D <data dir>/singbox`; stdout and stderr feed the log buffer.
   The app's own package is excluded from the VPN, so the child's sockets
@@ -333,17 +335,30 @@ must not need any geo file: LAN bypass uses literal CIDR lists.
   receiver and Quick Settings tile (both opt-in through `AndroidOptions`),
   always-on VPN support, reconnect on network change, speed in notification.
 - `QUERY_ALL_PACKAGES` is not declared by the plugin (Play policy review);
-  apps that want the full installed-app list declare it themselves.
+  apps that want the full installed-app list declare it themselves. A launcher
+  `<queries>` entry makes every app with a launcher icon visible without it.
+- As built: one service class (`V2rayBoxService`) covers VPN and proxy-only
+  mode. `validate_config` for Xray answers `busy` while an auxiliary Xray
+  instance runs. `AndroidOptions.askNotificationPermission` (default true) asks
+  for the notification permission on Android 13+ when a connection starts.
+  Details and the app setup steps: `doc/dev/handoff-android.md`.
 
 ### 6.2 iOS (`ios/`)
 
-- libXray's README says one Go runtime per process, while 1.x linked Libbox
-  and LibXray into one extension. First step on iOS: try to link both pinned
-  frameworks into one extension target. If that links and is sound, one
-  extension serves both engines. If not, dual-core apps get two packet
-  tunnel extension targets and the plugin picks the provider bundle
-  identifier by engine. `IosOptions` (with `Info.plist` fallbacks) covers
-  both outcomes; single-core apps always have one extension.
+- One packet tunnel extension per engine. Linking Libbox and LibXray into one
+  binary was tried: it links with duplicate cgo symbols and dies at run time
+  (`cgo callback before cgo call`), as libXray's README warns. A dual-core app
+  has two extension targets, a single-core app one; the plugin picks the
+  provider by engine (`V2rayBoxEngine` in the extension's `Info.plist`, or
+  `IosOptions`).
+- As built: `start` writes the request to the App Group and the extension
+  always reads it from there, so on-demand and Settings-app starts take the
+  same path. `IosOptions.onDemand` and `killSwitch` (`includeAllNetworks`).
+  With Xray, IPv6 is always routed into the tunnel so that it cannot leak; the
+  builder blocks `::/0` when IPv6 is off. With sing-box the `tun` inbound, not
+  `TunSpec`, decides addresses and routes; the builder excludes the LAN ranges
+  there. Details, app setup steps and the device test plan:
+  `doc/dev/handoff-ios.md`. Nothing that needs a real tunnel has run yet.
 - sing-box: Libbox 1.14 (`Setup` → `NewCommandServer(handler, platform)` →
   `StartOrReloadService`); the old `NewService` / `BoxService` API is gone.
 - Xray: real TUN. Find the utun fd, set `xray.tun.fd`, apply

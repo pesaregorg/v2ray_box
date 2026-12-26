@@ -19,6 +19,7 @@ import 'v2ray_box_platform.dart';
 /// `doc/dev/CONTRACT.md`.
 class MethodChannelV2rayBox extends V2rayBoxPlatform {
   @visibleForTesting
+  /// The channel that carries the method calls.
   final methodChannel = const MethodChannel('v2ray_box');
 
   static const _status = EventChannel('v2ray_box/status');
@@ -134,14 +135,14 @@ class MethodChannelV2rayBox extends V2rayBoxPlatform {
       _invoke('write_setting', {'key': key, 'value': value});
 
   @override
-  Stream<VpnStatus> watchStatus() => _events(
-    _status,
-  ).map((event) => VpnStatus.fromString(event['status']?.toString()));
+  Stream<VpnStatus> watchStatus() =>
+      _events(_status)
+          .map((event) => VpnStatus.fromString(event['status']?.toString()));
 
   @override
-  Stream<VpnStats> watchStats() => _events(
-    _stats,
-  ).map((event) => VpnStats.fromJson(Map<String, dynamic>.from(event)));
+  Stream<VpnStats> watchStats() =>
+      _events(_stats)
+          .map((event) => VpnStats.fromJson(Map<String, dynamic>.from(event)));
 
   @override
   Stream<VpnAlert> watchAlerts() => _events(_alerts).map(VpnAlert.fromMap);

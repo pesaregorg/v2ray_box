@@ -94,10 +94,24 @@ class ClashApi {
       _call('PUT', ['proxies', group], body: {'name': tag});
 
   /// Measures the delay of every member of [group] with a request for [url].
-  Future<void> test(String group, String url) => _call(
-    'GET',
-    ['group', group, 'delay'],
-    query: {'url': url, 'timeout': '5000'},
-    timeout: const Duration(seconds: 20),
-  );
+  ///
+  /// sing-box answers with an empty object while it is already testing the
+  /// group (it does so by itself right after the start), and also when no
+  /// member answered. The request is therefore repeated for as long as one
+  /// test can take.
+  Future<void> test(String group, String url) async {
+    final clock = Stopwatch()..start();
+    while (true) {
+      final delays = await _call(
+        'GET',
+        ['group', group, 'delay'],
+        query: {'url': url, 'timeout': '5000'},
+        timeout: const Duration(seconds: 20),
+      );
+      if (delays.isNotEmpty || clock.elapsed > const Duration(seconds: 6)) {
+        return;
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 250));
+    }
+  }
 }

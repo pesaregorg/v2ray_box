@@ -4,6 +4,7 @@ import 'ios_options.dart';
 
 /// The persistent notification shown while connected (Android).
 class NotificationOptions {
+  /// Creates the notification texts and behaviour.
   const NotificationOptions({
     this.title,
     this.stopButtonText,
@@ -23,6 +24,7 @@ class NotificationOptions {
   /// Show live upload and download speed in the notification text.
   final bool showSpeed;
 
+  /// A copy with the given fields replaced.
   NotificationOptions copyWith({
     String? title,
     String? stopButtonText,
@@ -35,6 +37,7 @@ class NotificationOptions {
     showSpeed: showSpeed ?? this.showSpeed,
   );
 
+  /// The method-channel form of these options.
   Map<String, Object?> toMap() => {
     'title': title,
     'stopButtonText': stopButtonText,
@@ -45,6 +48,7 @@ class NotificationOptions {
 
 /// Arguments of the platform `setup` call.
 class PlatformSetup {
+  /// Creates the options that are sent to the platform before the first connection.
   const PlatformSetup({
     this.notification = const NotificationOptions(),
     this.android = const AndroidOptions(),
@@ -52,11 +56,19 @@ class PlatformSetup {
     this.desktop = const DesktopOptions(),
   });
 
+  /// The notification of a running connection, on platforms that show one.
   final NotificationOptions notification;
+
+  /// Android-specific behaviour.
   final AndroidOptions android;
+
+  /// iOS-specific behaviour.
   final IosOptions ios;
+
+  /// macOS, Windows and Linux behaviour.
   final DesktopOptions desktop;
 
+  /// The method-channel form of this setup.
   Map<String, Object?> toMap() => {
     'notification': notification.toMap(),
     'android': android.toMap(),

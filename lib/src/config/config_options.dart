@@ -146,8 +146,9 @@ class MuxOptions {
     this.padding = false,
   });
 
-  /// Whether to multiplex. Skipped where the profile cannot (Vision flow,
-  /// XHTTP, QUIC-based protocols).
+  /// Whether to multiplex. Skipped where the profile cannot (XHTTP, QUIC-based
+  /// protocols). Xray multiplexes VLESS and VMess only, and with the Vision
+  /// flow only their UDP traffic.
   final bool enabled;
 
   /// Logical connections per real one.

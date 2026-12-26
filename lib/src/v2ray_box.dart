@@ -567,16 +567,10 @@ class V2rayBox {
         await _platform.getStatus() != VpnStatus.started) {
       return null;
     }
-    final port = buildStartRequest(connection).localProxy.anyHttpPort;
+    final local = buildStartRequest(connection).localProxy;
+    final port = local.anyHttpPort;
     if (port == 0) return null;
-    final o = connection.options;
-    return connection.rawConfig != null
-        ? localProxy(port)
-        : localProxy(
-            port,
-            username: o.proxyUsername,
-            password: o.proxyPassword,
-          );
+    return localProxy(port, username: local.username, password: local.password);
   }
 
   // ---------------------------------------------------------- outbound groups

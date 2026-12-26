@@ -67,12 +67,28 @@ int _port(List<dynamic> inbounds, String typeKey, String type, String portKey) {
   return 0;
 }
 
+/// The local ports of a prepared configuration. The login of the options
+/// guards only a port this package added ([ours]); an inbound the app wrote
+/// keeps what it says itself, and nothing here knows its login.
+LocalProxySpec _localProxy(
+  ConnectionSpec spec,
+  int Function(String type) port, {
+  required bool ours,
+}) => LocalProxySpec(
+  socksPort: port('socks'),
+  httpPort: port('http'),
+  mixedPort: port('mixed'),
+  listenLan: spec.options.allowLan,
+  setSystemProxy: spec.options.systemProxy,
+  username: ours ? spec.options.proxyUsername : '',
+  password: ours ? spec.options.proxyPassword : '',
+);
+
 PreparedConfig _prepareXray(Map<String, dynamic> config, ConnectionSpec spec) {
   final inbounds = _list(config, 'inbounds');
   int port(String type) => _port(inbounds, 'protocol', type, 'port');
-  if (port('socks') == 0 && port('http') == 0 && port('mixed') == 0) {
-    inbounds.addAll(xrayLocalInbounds(spec));
-  }
+  final ours = port('socks') == 0 && port('http') == 0 && port('mixed') == 0;
+  if (ours) inbounds.addAll(xrayLocalInbounds(spec));
   if (spec.isVpn) {
     final tuns = inbounds
         .whereType<Map<String, dynamic>>()
@@ -116,13 +132,7 @@ PreparedConfig _prepareXray(Map<String, dynamic> config, ConnectionSpec spec) {
   }
   return (
     config: config,
-    localProxy: LocalProxySpec(
-      socksPort: port('socks'),
-      httpPort: port('http'),
-      mixedPort: port('mixed'),
-      listenLan: spec.options.allowLan,
-      setSystemProxy: spec.options.systemProxy,
-    ),
+    localProxy: _localProxy(spec, port, ours: ours),
     stats: StatsSpec(
       type: StatsSpec.typeXray,
       address: address,
@@ -141,10 +151,10 @@ PreparedConfig _prepareSingbox(
   }
   int port(String type) => _port(inbounds, 'type', type, 'listen_port');
   final needsSocks = spec.isAndroid && spec.isVpn && port('socks') == 0;
-  if (port('mixed') == 0 &&
-      (needsSocks || (port('socks') == 0 && port('http') == 0))) {
-    inbounds.add(singboxMixedInbound(spec));
-  }
+  final ours =
+      port('mixed') == 0 &&
+      (needsSocks || (port('socks') == 0 && port('http') == 0));
+  if (ours) inbounds.add(singboxMixedInbound(spec));
   if (spec.isVpn &&
       !spec.isAndroid &&
       !inbounds.any((i) => i is Map && i['type'] == 'tun')) {
@@ -157,13 +167,7 @@ PreparedConfig _prepareSingbox(
   }
   return (
     config: config,
-    localProxy: LocalProxySpec(
-      socksPort: port('socks'),
-      httpPort: port('http'),
-      mixedPort: port('mixed'),
-      listenLan: spec.options.allowLan,
-      setSystemProxy: spec.options.systemProxy,
-    ),
+    localProxy: _localProxy(spec, port, ours: ours),
     stats: StatsSpec(
       type: StatsSpec.typeClash,
       address: clash['external_controller'] as String,
