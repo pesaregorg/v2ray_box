@@ -131,6 +131,14 @@ void main() {
       final manual = library.select(['a', 'b'], OutboundGroupType.selector);
       expect(manual.unsupportedReason(CoreEngine.xray), contains('sing-box'));
       expect(manual.unsupportedReason(CoreEngine.singbox), null);
+      final config = const ProfileLibrary().add([
+        const ConfigEntry(
+          id: 'c',
+          name: 'C',
+          config: '{"outbounds":[{"type":"direct"}]}',
+        ),
+      ]);
+      expect(config.unsupportedReason(CoreEngine.xray), null);
     });
 
     test('an updated subscription keeps what the user did', () {

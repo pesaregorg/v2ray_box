@@ -72,9 +72,10 @@ class ProfileLibrary {
     );
   }
 
-  /// Why [engine] cannot run the selection, or null when it can.
+  /// Why [engine] cannot run the selection, or null when it can. A complete
+  /// configuration always runs: it is started with the core it was written for.
   String? unsupportedReason(CoreEngine engine) {
-    for (final p in resolve(selected)) {
+    for (final p in resolve(selected).whereType<ServerEntry>()) {
       if (p.unsupportedReason(engine) case final reason?) {
         return isGroup ? '${p.name}: $reason' : reason;
       }

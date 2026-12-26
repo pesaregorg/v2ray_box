@@ -33,13 +33,14 @@ with adb input, against a local Xray server whose access log was read:
 |---|---|
 | Add a link, connect: Xray and sing-box, VPN and proxy | reply from 192.0.2.1 and the server's log line in all four; no tunnel in proxy mode. Repeated after the merge with `v2` |
 | VPN permission dialog | shown on the first connect, accepted |
-| Subscription from a local server | title, usage, expiry, servers; also over HTTP only |
+| VPN permission refused | the message, still disconnected |
+| Subscription from a local server, plain HTTP | title, usage, expiry, servers |
 | Delay test of a list, sort | seven servers over TCP, WebSocket, gRPC, XHTTP and Shadowsocks, one dead |
 | Selector group on sing-box | switching the member moved the traffic to the other server port |
 | Fastest group on sing-box, three servers | the traffic went to the member shown as in use |
-| Spread on Xray, two servers | connected and carried traffic; only one of the two was seen in four requests |
+| Spread on Xray, three servers | twelve requests, four on each server |
 | Chain of two servers | both hops in the server's log; its delay test works |
-| Core JSON (Xray): copy from the app, paste, connect | server log |
+| Core JSON of each core: copy from the app, paste, connect | server log |
 | Live speed under load, session and total traffic | watched on the screen |
 | Per-app: only Chrome | Chrome in the tunnel, adb shell not |
 | Settings change while connected | banner, reconnect applies it |
@@ -54,14 +55,13 @@ with adb input, against a local Xray server whose access log was read:
 - iOS, macOS, Windows, Linux: only by widget tests with their capabilities.
 - Reading a QR code with the camera: the scanner opens and shows the picture,
   but no code was put in front of it.
-- A refused VPN permission and a missing core on a device (unit tests only).
+- A missing core on a device (unit test only).
 - Start on boot and the tile through the app: the switches reach `setup`
   (unit test); the platform side is in `handoff-android.md`.
 - Several settings were only changed in tests or not at all: fragment, mux, DNS,
   ports, LAN sharing, IPv6, MTU. The rows write `ConfigOptions`; the builders
   have their own tests.
-- Core JSON for sing-box on a device, a release build, a physical phone, a
-  screen reader, a right-to-left locale.
+- A release build, a physical phone, a screen reader, a right-to-left locale.
 
 ## Changes for other runner directories
 
