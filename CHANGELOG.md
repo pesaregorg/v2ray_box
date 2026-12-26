@@ -1,3 +1,92 @@
+## 2.0.0
+
+A rewrite of the package. Not every platform has run on real hardware yet; see
+the [platform status](https://github.com/pesaregorg/v2ray_box/blob/main/doc/guide.md#platform-status).
+The [migration section](https://github.com/pesaregorg/v2ray_box/blob/main/doc/guide.md#migration) of the guide has every change with its replacement.
+
+**Breaking changes: Dart API**
+
+* Requires Flutter 3.38.0 and Dart 3.10.4.
+* Methods return `Future<void>` and throw `V2rayBoxException` instead of returning `false`. Catch the exception and read `code`.
+* `VpnConfig` is replaced by `ProxyProfile`. Use `ProxyProfile.parse(link)` or `tryParse(link)`. Keep `id`, `ping` and `isSelected` in your app.
+* `initialize` takes `NotificationOptions`, `AndroidOptions`, `IosOptions`, `DesktopOptions` and `ConfigOptions` instead of single notification texts.
+* `connect` no longer has `notificationTitle`. Use `NotificationOptions.title`.
+* `restart` takes no link. Use `connect(link)` for another server.
+* `setCoreEngine` and `getCoreEngine` use `CoreEngine` instead of text.
+* `getCoreInfo`, `watchAlerts`, `watchLogs` and `watchPingResults` return `CoreInfo`, `VpnAlert`, `LogEntry` and `PingResult` instead of maps.
+* `ConfigOptions` has a new shape with `dns`, `routing`, `tun`, `mux` and `fragment`. Settings saved by 1.x are not read.
+* The link parameters `mux` and `mux-max-streams` are ignored. Use `ConfigOptions.mux`.
+* `mixedPort` is replaced by `socksPort`, plus `httpPort` for Xray.
+* `parseSubscription` is replaced by `fetchSubscription(url)` and `Subscription.parse(body)`.
+* `parseConfig` is removed. Use `ProxyProfile.parse(link)`, or `buildConfig` with `checkConfigJson`.
+* `formatConfig` is removed. Use `JsonEncoder.withIndent`.
+* `availablePort` is removed. Use port 0 in `ConfigOptions`.
+* `getPlatformVersion`, `proxyDisplayType`, `setLocale`, `generateSubscriptionLink` and `setClashMode` are removed without replacement.
+* Deprecated, still working: `generateConfig`, `parseConfigLink`, `isValidConfigLink`, `formatBytes`, `setPingTestUrl`, `getPingTestUrl`, `setDebugMode`, `getDebugMode`, `setNotificationTitle`, `setNotificationStopButtonText`, `setNotificationIcon`.
+
+**Breaking changes: Android**
+
+* The native package is `io.github.pesaregorg.v2ray_box`. Remove the `com.example.v2ray_box` services and the copied permissions from your manifest; the plugin declares its own.
+* `libxray.aar` from 1.x no longer works. Build it again.
+* The build scripts moved from `example/scripts/` to `scripts/android/` and build pinned versions by default.
+* The plugin does not need `QUERY_ALL_PACKAGES` or `usesCleartextTraffic`. Remove them unless your app needs them.
+
+**Breaking changes: iOS**
+
+* The minimum version is iOS 15.0.
+* Each core has its own packet tunnel extension. Replace the 1.x extension and its `PacketTunnelProvider.swift`.
+* The app names its App Group with `V2rayBoxAppGroup` in `Info.plist` or with `IosOptions.appGroup`. Remove `AppGroupIdentifier` from the extension.
+* The build scripts moved to `scripts/apple/`.
+
+**New: servers and configuration**
+
+* Configurations are created in Dart, once for all platforms.
+* New protocols: AnyTLS, Naive, Snell, MASQUE, ShadowTLS, SOCKS and HTTP proxy.
+* New transport and security features: VLESS encryption, REALITY with ML-DSA-65, Encrypted Client Hello, certificate pinning, Hysteria2 port hopping and Gecko obfuscation.
+* `ProxyProfile.supports` and `unsupportedReason` say which core can run a server.
+* Import of sing-box and Xray JSON.
+* `fetchSubscription` with title, update interval, traffic and expiry.
+* `buildConfig` shows the configuration of a connection without starting it.
+
+**New: connections**
+
+* `connectProfiles` for several servers: `urlTest`, `selector` (sing-box) and `loadBalance` (Xray).
+* `getOutboundGroups`, `selectOutbound` and `urlTestGroup` for running sing-box groups.
+* Chains of servers with `detour`.
+* Connecting during a connection replaces it.
+* A running connection is found again after an app restart.
+
+**New: options**
+
+* Routing rules, and presets for a region, advertising, QUIC and the local network.
+* TLS fragment and noise, mux, and sniffing.
+* Login for the local ports, and sharing them in the local network.
+* `geoAssets` downloads and updates the geo data of Xray.
+
+**New: delay tests**
+
+* `PingMode.real` and `PingMode.tcp`, `pingProfiles`, `pingConnected` and a `concurrency` parameter.
+
+**New: platforms**
+
+* Android: start after boot, Quick Settings tile, always-on VPN, reconnect after a network change, and speed in the notification.
+* iOS: proxy mode, `onDemand` and `killSwitch`. The tunnel has not yet run on a device.
+* Desktop: a new implementation in Dart for macOS, Windows and Linux that runs the official core executables.
+
+**Fixes**
+
+* Traffic speed no longer flickers: one reading per second, no overlapping readings, no false zeros ([#4](https://github.com/pesaregorg/v2ray_box/issues/4)).
+* Android: `connectWithJson` works with sing-box in VPN mode ([#5](https://github.com/pesaregorg/v2ray_box/issues/5)).
+* Android: created configurations no longer use the system resolver, which does not work in the sing-box child process ([#5](https://github.com/pesaregorg/v2ray_box/issues/5)).
+* Traffic readings stop when the connection ends ([#5](https://github.com/pesaregorg/v2ray_box/issues/5)).
+* macOS: VPN mode with a TUN device, for which the core is started with administrator rights. It has not been run with a real elevation prompt ([#6](https://github.com/pesaregorg/v2ray_box/issues/6)).
+* Android: configurations are no longer written to external app storage. The first `initialize` deletes the files that 1.x left there ([#7](https://github.com/pesaregorg/v2ray_box/issues/7)).
+
+**Cores**
+
+* Xray-core v26.12.22 (libXray v26.12.22)
+* sing-box v1.14.11
+
 ## 1.0.6 - 2026-02-25
 
 * Android: migrated Xray Android core flow from 2dust `libv2ray.aar` path to `XTLS/libXray` (`libxray.aar`) build pipeline.
