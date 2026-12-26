@@ -15,7 +15,20 @@ protocol TunnelCore: AnyObject {
     func traffic() -> TunnelTraffic?
 }
 
-class TunnelProvider: NEPacketTunnelProvider {
+/// What a core needs from the extension around it. A protocol because iOS
+/// creates no `NEProvider` outside a signed extension, so tests bring their own.
+protocol TunnelHost: AnyObject {
+    var logs: TunnelLogBuffer { get }
+    var store: TunnelStore! { get }
+    /// True when the kill switch is on.
+    var coversAllNetworks: Bool { get }
+    /// Applies `settings` and waits. Never call it on the main queue.
+    func apply(_ settings: NEPacketTunnelNetworkSettings) throws
+    /// Ends the session because the core stopped on its own.
+    func coreStopped(_ message: String)
+}
+
+class TunnelProvider: NEPacketTunnelProvider, TunnelHost {
     let logs = TunnelLogBuffer()
     private(set) var store: TunnelStore!
 
@@ -95,7 +108,6 @@ class TunnelProvider: NEPacketTunnelProvider {
         store.isRunning = false
     }
 
-    /// Ends the session because the core stopped on its own.
     func coreStopped(_ message: String) {
         queue.async { [self] in
             guard core != nil else { return }
@@ -135,8 +147,7 @@ class TunnelProvider: NEPacketTunnelProvider {
 
     // MARK: network settings
 
-    /// Applies `settings` and waits. Never call it on the main queue.
-    func apply(_ settings: NEPacketTunnelNetworkSettings?) throws {
+    func apply(_ settings: NEPacketTunnelNetworkSettings) throws {
         let done = DispatchSemaphore(value: 0)
         var failure: Error?
         setTunnelNetworkSettings(settings) { error in
@@ -149,6 +160,5 @@ class TunnelProvider: NEPacketTunnelProvider {
         }
     }
 
-    /// True when the kill switch is on.
     var coversAllNetworks: Bool { protocolConfiguration.includeAllNetworks }
 }

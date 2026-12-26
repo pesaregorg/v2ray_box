@@ -86,7 +86,7 @@ final class TunnelController {
             throw PluginError("core_missing", "The app has no packet tunnel extension")
         }
         do {
-            try await saveManager(providerBundleId: bundleId, isVpn: false)
+            try await saveManager(providerBundleId: bundleId, request: nil)
             return true
         } catch let error as PluginError where error.code == "permission_denied" {
             return false
@@ -136,7 +136,7 @@ final class TunnelController {
             }
             store.record(failure: nil)
             store.isRunning = false
-            try await saveManager(providerBundleId: bundleId, isVpn: request.isVpn)
+            try await saveManager(providerBundleId: bundleId, request: request)
             do {
                 try manager?.connection.startVPNTunnel()
             } catch {
@@ -192,15 +192,16 @@ final class TunnelController {
         refreshStatus()
     }
 
-    private func saveManager(providerBundleId: String, isVpn: Bool) async throws {
+    private func saveManager(providerBundleId: String, request: TunnelRequest?) async throws {
         let manager = manager ?? NETunnelProviderManager()
         let configuration = NETunnelProviderProtocol()
         configuration.providerBundleIdentifier = providerBundleId
         configuration.serverAddress = options.vpnDescription
         configuration.providerConfiguration = ["appGroup": options.appGroup]
+        let isVpn = request?.isVpn == true
         if isVpn, options.killSwitch {
             configuration.includeAllNetworks = true
-            configuration.excludeLocalNetworks = true
+            configuration.excludeLocalNetworks = request?.tun?.bypassLan ?? true
         }
         manager.protocolConfiguration = configuration
         manager.localizedDescription = options.vpnDescription

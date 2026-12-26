@@ -80,17 +80,17 @@ public final class V2rayBoxPlugin: NSObject, FlutterPlugin {
             return try await tunnel.requestPermission()
         case "start_aux":
             let (slot, config) = try auxRequest(arguments)
-            return try await withCheckedThrowingContinuation { continuation in
-                slot.start(config) { continuation.resume(with: $0) }
+            return try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Int, Error>) in
+                slot.start(config) { continuation.resume(with: $0.mapError { $0 }) }
             }
         case "stop_aux":
-            await withCheckedContinuation { continuation in
+            await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
                 guard let aux else { return continuation.resume() }
                 aux.stop(arguments["handle"] as? Int ?? 0) { continuation.resume() }
             }
         case "validate_config":
             let (slot, config) = try auxRequest(arguments)
-            return await withCheckedContinuation { continuation in
+            return await withCheckedContinuation { (continuation: CheckedContinuation<String, Never>) in
                 slot.validate(config) { continuation.resume(returning: $0) }
             }
         case "get_core_info":

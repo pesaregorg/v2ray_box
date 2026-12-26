@@ -9,35 +9,35 @@ import NetworkExtension
 /// `NSExtensionPrincipalClass`.
 final class PacketTunnelProvider: TunnelProvider {
     override class var engine: TunnelEngine { .singbox }
-    override func makeCore() -> TunnelCore { SingboxCore(provider: self) }
+    override func makeCore() -> TunnelCore { SingboxCore(host: self) }
 }
 
 final class SingboxCore: NSObject, TunnelCore {
-    private unowned let provider: TunnelProvider
+    private unowned let host: TunnelHost
     private let platform = LibboxPlatform()
     private var server: LibboxCommandServer?
     private var client: LibboxCommandClient?
     private let lock = NSLock()
     private var latest: TunnelTraffic?
 
-    init(provider: TunnelProvider) {
-        self.provider = provider
+    init(host: TunnelHost) {
+        self.host = host
         super.init()
         platform.isNetworkExtension = true
-        platform.coversAllNetworks = provider.coversAllNetworks
-        platform.openTunnel = { [unowned provider] options in
-            try provider.apply(.make(for: options, coversAllNetworks: provider.coversAllNetworks))
+        platform.coversAllNetworks = host.coversAllNetworks
+        platform.openTunnel = { [unowned host] options in
+            try host.apply(.make(for: options, coversAllNetworks: host.coversAllNetworks))
             let fd = LibboxGetTunnelFileDescriptor()
             guard fd >= 0 else { throw TunnelFailure.startFailed("The utun file descriptor was not found") }
             return fd
         }
-        platform.onStop = { [weak provider] in provider?.coreStopped("sing-box stopped") }
+        platform.onStop = { [weak host] in host?.coreStopped("sing-box stopped") }
     }
 
     var version: String { LibboxVersion() }
 
     func start(_ request: TunnelRequest) throws {
-        let store = provider.store!
+        let store = host.store!
         let options = LibboxSetupOptions()
         options.basePath = store.container.path
         options.workingPath = store.dataDirectory.appendingPathComponent("singbox").path
@@ -60,11 +60,10 @@ final class SingboxCore: NSObject, TunnelCore {
         } catch {
             throw TunnelFailure.startFailed(error.localizedDescription)
         }
-        connectClient()
 
         // In VPN mode libbox applies the settings when it opens the tunnel.
         if !request.isVpn {
-            try provider.apply(.make(for: request, coversAllNetworks: false))
+            try host.apply(.make(for: request, coversAllNetworks: false))
         }
         do {
             try server.startOrReloadService(request.config, options: LibboxOverrideOptions())
@@ -75,6 +74,9 @@ final class SingboxCore: NSObject, TunnelCore {
             throw configError.map { TunnelFailure.invalidConfig($0.localizedDescription) }
                 ?? .startFailed(error.localizedDescription)
         }
+        // Not earlier: libbox refuses log subscribers without a service, and it
+        // replays the lines written so far.
+        connectClient()
     }
 
     func stop() {
@@ -102,7 +104,7 @@ final class SingboxCore: NSObject, TunnelCore {
         do {
             try client?.connect()
         } catch {
-            provider.logs.append("[tunnel] No logs or traffic from sing-box: \(error.localizedDescription)")
+            host.logs.append("[tunnel] No logs or traffic from sing-box: \(error.localizedDescription)")
         }
     }
 }
@@ -111,7 +113,7 @@ extension SingboxCore: LibboxCommandClientHandlerProtocol {
     func writeLogs(_ messageList: LibboxLogIteratorProtocol?) {
         guard let messageList else { return }
         while messageList.hasNext() {
-            if let entry = messageList.next() { provider.logs.append(entry.message) }
+            if let entry = messageList.next() { host.logs.append(entry.message) }
         }
     }
 
@@ -134,9 +136,9 @@ extension SingboxCore: LibboxCommandClientHandlerProtocol {
     func setDefaultLogLevel(_: Int32) {}
     func initializeClashMode(_: LibboxStringIteratorProtocol?, currentMode _: String?) {}
     func updateClashMode(_: String?) {}
-    func writeConnectionEvents(_: LibboxConnectionEvents?) {}
+    func write(_: LibboxConnectionEvents?) {}
     func writeGroups(_: LibboxOutboundGroupIteratorProtocol?) {}
-    func write(_: LibboxOutboundGroupItemIteratorProtocol?) {}
+    func writeOutbounds(_: LibboxOutboundGroupItemIteratorProtocol?) {}
 }
 
 extension NEPacketTunnelNetworkSettings {

@@ -10,17 +10,17 @@ import NetworkExtension
 /// `NSExtensionPrincipalClass`.
 final class PacketTunnelProvider: TunnelProvider {
     override class var engine: TunnelEngine { .xray }
-    override func makeCore() -> TunnelCore { XrayCore(provider: self) }
+    override func makeCore() -> TunnelCore { XrayCore(host: self) }
 }
 
 final class XrayCore: TunnelCore {
-    private unowned let provider: TunnelProvider
+    private unowned let host: TunnelHost
     private var stats: TunnelRequest.Stats?
     private var pathMonitor: NWPathMonitor?
     private static var outputPipe: Pipe?
 
-    init(provider: TunnelProvider) {
-        self.provider = provider
+    init(host: TunnelHost) {
+        self.host = host
     }
 
     var version: String {
@@ -29,7 +29,7 @@ final class XrayCore: TunnelCore {
 
     func start(_ request: TunnelRequest) throws {
         captureOutput()
-        try provider.apply(.make(for: request, coversAllNetworks: provider.coversAllNetworks))
+        try host.apply(.make(for: request, coversAllNetworks: host.coversAllNetworks))
         var config = request.config
         if request.isVpn {
             guard let fd = Self.tunnelFileDescriptor() else {
@@ -37,6 +37,8 @@ final class XrayCore: TunnelCore {
             }
             config = try Self.setTunnel(fd: fd, in: config)
         }
+        // A leftover of an earlier session in this process would block the start.
+        _ = try? Self.invoke("stopXray")
         do {
             try Self.invoke("runXray", ["xrayJson": config])
         } catch let failure as TunnelFailure {
@@ -136,7 +138,7 @@ final class XrayCore: TunnelCore {
             dup2(pipe.fileHandleForWriting.fileDescriptor, STDOUT_FILENO)
             Self.outputPipe = pipe
         }
-        let logs = provider.logs
+        let logs = host.logs
         var pending = Data()
         pipe.fileHandleForReading.readabilityHandler = { handle in
             pending.append(handle.availableData)

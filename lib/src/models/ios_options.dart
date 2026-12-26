@@ -30,8 +30,8 @@ class IosOptions {
   final String? vpnDescription;
 
   /// Route all traffic through the tunnel and block it when the tunnel is
-  /// down (`includeAllNetworks`). Local networks stay reachable. Applies to
-  /// VPN mode, from the next start.
+  /// down (`includeAllNetworks`). Local networks stay reachable when LAN bypass
+  /// is on. Applies to VPN mode, from the next start.
   ///
   /// iOS lifts the block when the user disconnects; combine it with
   /// [onDemand] to come back after a crash or a reboot.
