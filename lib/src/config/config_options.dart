@@ -107,7 +107,8 @@ class TunOptions {
   /// sing-box only; Xray has one built-in stack.
   final TunStack stack;
 
-  /// Prevent traffic from leaking past the tunnel (sing-box on desktop).
+  /// Prevent traffic from leaking past the tunnel (sing-box on Windows and
+  /// Linux; it has no effect on macOS).
   final bool strictRoute;
 
   /// A copy with some fields replaced.
