@@ -145,6 +145,25 @@ void main() {
     expect(c.read(connectionControllerProvider).needsReconnect, false);
   });
 
+  test(
+    'a connection made before the app opened keeps its start time',
+    () async {
+      await open();
+      expect(await profiles().import(vless('Home')), '1 server added');
+      await connection().connect();
+      await settle();
+      final first = c.read(connectionControllerProvider);
+      expect(first.since, isNotNull);
+
+      // The app again, on the same device, while the connection is still up.
+      await open(platform);
+      final again = c.read(connectionControllerProvider);
+      expect(again.isConnected, true);
+      expect(again.since, first.since);
+      expect(again.active!.profiles.single.name, 'Home');
+    },
+  );
+
   test('a connection the package knows nothing of has no start time', () async {
     await open(FakePlatform()..emit(VpnStatus.started));
     final state = c.read(connectionControllerProvider);

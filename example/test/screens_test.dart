@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -150,6 +152,25 @@ void main() {
     expect(find.text('Apps'), findsNothing);
     expect(find.text('Connect after a restart'), findsNothing);
     expect(find.text('MTU'), findsNothing);
+  });
+
+  testWidgets('settings show what is saved, also on a tab opened later', (
+    tester,
+  ) async {
+    final platform = FakePlatform()
+      ..settings['service_mode'] = 'proxy'
+      ..settings['config_options'] = jsonEncode(
+        const ConfigOptions(socksPort: 0, httpPort: 0).toJson(),
+      );
+    await open(tester, platform, size: desktop);
+    expect(find.textContaining('a free port (SOCKS5)'), findsOneWidget);
+    await tester.tap(find.text('Settings'));
+    await tester.pumpAndSettle();
+    expect(find.text('Any free port'), findsNWidgets(2));
+    expect(
+      find.text('Open in VPN mode too, for apps that want it.'),
+      findsNothing,
+    );
   });
 
   testWidgets('tells a desktop user what VPN mode costs', (tester) async {
