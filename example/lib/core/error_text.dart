@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 import 'v2ray_box_types.dart';
 
 /// What to tell the user about [error].
@@ -11,9 +13,13 @@ String describeError(Object error) {
       'This core is not bundled with the app',
       detail,
     ),
+    // iOS runs proxy mode in the same extension, so it needs the permission
+    // there too.
     V2rayBoxErrorCode.permissionDenied =>
-      'The VPN permission was not granted. Connect again to allow it, '
-          'or switch to proxy mode.',
+      defaultTargetPlatform == TargetPlatform.iOS
+          ? 'The VPN permission was not granted. Connect again to allow it.'
+          : 'The VPN permission was not granted. Connect again to allow it, '
+                'or switch to proxy mode.',
     V2rayBoxErrorCode.invalidConfig => _join('Invalid configuration', detail),
     V2rayBoxErrorCode.startFailed => _join('Could not start', detail),
     V2rayBoxErrorCode.elevationDenied =>

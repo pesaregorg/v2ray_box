@@ -60,7 +60,8 @@ class _ConfigPageState extends ConsumerState<ConfigPage> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Core configuration'),
+        // Short enough for a phone: the longer name was cut off there.
+        title: const Text('Configuration'),
         actions: [
           if (config != null) ...[
             IconButton(
