@@ -1049,6 +1049,9 @@ final current = await box.pingConnected();
 | `PingMode.real` (default) | One HTTP request through the proxy server |
 | `PingMode.tcp` | The time to open a TCP connection to the server. It is quick, but it does not show whether the proxy works |
 
+Where no core inside the app can run a server (on iOS, a server that only Xray
+supports), `PingMode.real` measures the TCP connection instead.
+
 | Parameter | Default | Meaning |
 |---|---|---|
 | `timeout` | `7000` | Milliseconds per server |

@@ -855,6 +855,8 @@ final current = await box.pingConnected();
 | `PingMode.real`（默认） | 通过代理服务器发出一次 HTTP 请求 |
 | `PingMode.tcp` | 与服务器建立 TCP 连接所需的时间。速度快，但不能说明代理是否可用 |
 
+如果应用内没有内核能运行某个服务器(在 iOS 上,即只有 Xray 支持的服务器),`PingMode.real` 会改为测量 TCP 连接时间。
+
 | 参数 | 默认值 | 含义 |
 |---|---|---|
 | `timeout` | `7000` | 每台服务器的超时时间（毫秒） |
