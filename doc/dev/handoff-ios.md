@@ -125,8 +125,11 @@ proxy mode with real traffic, counters and logs over libbox's command socket,
 twice in a process, error classification; settings, routes, storage, log buffer,
 speed, status mapping, options and extension discovery; through Flutter: `setup`,
 `get_*`, settings, `validate_config`, `start_aux` / `busy` / `stop_aux` with real
-Libbox, and a `start` that fails cleanly (`permission_denied`, back to `stopped`;
+Libbox and an HTTP request to the internet through the auxiliary instance, and a `start` that fails cleanly (`permission_denied`, back to `stopped`;
 the simulator has no VPN service).
+
+The four harness configs pass `xray run -test` and `sing-box check` of the pinned
+desktop cores.
 
 Built: both frameworks from the scripts; the example with both extensions for the
 simulator (debug) and for a device (release, `--no-codesign`), with SPM and with
@@ -166,9 +169,10 @@ harness for the last step.
 | 12 | `kill switch` on, connect both engines | traffic works, local network reachable, push notifications arrive |
 | 13 | Activate another VPN app while connected | status `stopped`, alert `revoked` |
 | 14 | Break the config in the harness (unknown protocol) | alert `invalid_config` with the core's text, status `stopped` |
+| 14b | Remove the App Group from one extension's entitlements, start that engine | status `stopped`, alert `start_failed` that names the App Group (iOS 16+) |
 | 15 | Large download and a speed test for 5 minutes per engine; watch the extension's memory in Xcode or Console (`jetsam`) | stays below 50 MB, no `core_crashed` |
 | 16 | IPv6 network, test-ipv6.com with `xray vpn` | no request reaches the network outside the tunnel |
-| 17 | `aux` while connected and while stopped | valid is empty, invalid has text, second is `busy` |
+| 17 | `aux` while connected and while stopped | valid is empty, invalid has text, second is `busy`, fetched is an HTTP status other than 502 both times |
 | 18 | Real server config, both engines | public IP is the server's; no DNS leak |
 
 ## 7. Known gaps
@@ -180,5 +184,7 @@ harness for the last step.
   screen-state notification the official client observes.
 - Up to 60 s of the traffic total is lost when iOS kills the extension while the
   app is not polling.
+- While a tunnel is up, the auxiliary core binds to the first interface that is not
+  a `utun`. macOS lists it that way; that iOS does too is unproven (test 17).
 - libbox writes its own copy of the config into `<data dir>/singbox`
   (App Group, excluded from backup).

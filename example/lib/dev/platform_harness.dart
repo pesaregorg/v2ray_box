@@ -2,11 +2,20 @@
 // hand-written configs. Run with `flutter run -t lib/dev/platform_harness.dart`.
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:v2ray_box/v2ray_box.dart';
 
 void main() => runApp(const MaterialApp(home: Harness()));
+
+/// The configs by name, so that the desktop cores can check them.
+Map<String, String> harnessConfigs() => {
+  for (final mode in VpnMode.values) ...{
+    'xray-${mode.value}': _xray(mode),
+    'singbox-${mode.value}': _singbox(mode),
+  },
+};
 
 final _platform = V2rayBoxPlatform.instance;
 
@@ -209,6 +218,18 @@ class _HarnessState extends State<Harness> {
       _auxConfig,
     );
     final handle = await _platform.startAuxCore(CoreEngine.singbox, _auxConfig);
+    // Through the default-interface monitor to a real server.
+    final client = HttpClient()..findProxy = (_) => 'PROXY 127.0.0.1:21900';
+    String fetched;
+    try {
+      final request = await client
+          .getUrl(Uri.parse('http://1.1.1.1/cdn-cgi/trace'))
+          .timeout(const Duration(seconds: 10));
+      fetched = '${(await request.close()).statusCode}';
+    } catch (e) {
+      fetched = '$e';
+    }
+    client.close(force: true);
     String second;
     try {
       await _platform.startAuxCore(CoreEngine.singbox, _auxConfig);
@@ -222,6 +243,7 @@ class _HarnessState extends State<Harness> {
       'valid': valid,
       'handle': handle,
       'second': second,
+      'fetched': fetched,
     };
   }
 

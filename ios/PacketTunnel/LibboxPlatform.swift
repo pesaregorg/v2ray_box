@@ -67,9 +67,11 @@ final class LibboxPlatform: NSObject, LibboxPlatformInterfaceProtocol, LibboxCom
     }
 
     /// Without the utun of a running tunnel, so that the auxiliary core
-    /// measures the server itself and not the way through the tunnel.
+    /// measures the server itself and not the way through the tunnel. A path
+    /// that lists nothing else (the simulator on a Mac with a VPN) is used as is.
     private static func physicalInterfaces(of path: Network.NWPath) -> [NWInterface] {
-        path.availableInterfaces.filter { !$0.name.hasPrefix("utun") }
+        let physical = path.availableInterfaces.filter { !$0.name.hasPrefix("utun") }
+        return physical.isEmpty ? path.availableInterfaces : physical
     }
 
     func closeDefaultInterfaceMonitor(_: LibboxInterfaceUpdateListenerProtocol?) throws {

@@ -225,7 +225,6 @@ final class TunnelController {
     private func refreshStatus() {
         let next = Self.status(for: manager?.connection.status ?? .invalid, isStartPending: isStartPending)
         guard next != status else { return }
-        let previous = status
         status = next
         onStatus(next)
         switch next {
@@ -235,7 +234,8 @@ final class TunnelController {
             pollTask?.cancel()
         case .stopped:
             pollTask?.cancel()
-            reportEnd(unexpected: previous != .stopping && !isStopRequested)
+            // Not `!= .stopping`: a failed start passes through `disconnecting`.
+            reportEnd(unexpected: !isStopRequested)
         }
     }
 
@@ -265,7 +265,8 @@ final class TunnelController {
                 message: "The tunnel extension ended unexpectedly (a crash, or the iOS memory limit)"
             ))
         } else if unexpected, #available(iOS 16.0, *) {
-            // The extension never ran: a signing or entitlement problem.
+            // The extension could not record a reason: it never ran, or it has no
+            // App Group. No error means the user stopped it in Settings.
             manager?.connection.fetchLastDisconnectError { [weak self] error in
                 guard let error else { return }
                 Task { @MainActor in self?.onAlert(.startFailed(error.localizedDescription)) }
