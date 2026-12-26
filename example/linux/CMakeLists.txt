@@ -7,7 +7,7 @@ project(runner LANGUAGES CXX)
 set(BINARY_NAME "v2ray_box_example")
 # The unique GTK application identifier for this application. See:
 # https://wiki.gnome.org/HowDoI/ChooseApplicationID
-set(APPLICATION_ID "com.example.v2ray_box")
+set(APPLICATION_ID "com.example.v2ray_box_example")
 
 # Explicitly opt in to modern CMake behaviors to avoid warnings with recent
 # versions of CMake.
@@ -69,8 +69,6 @@ set_target_properties(${BINARY_NAME}
   RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/intermediates_do_not_run"
 )
 
-# Enable the test target.
-set(include_v2ray_box_tests TRUE)
 
 # Generated plugin build rules, which manage building the plugins and adding
 # them to the application.
@@ -108,7 +106,7 @@ foreach(bundled_library ${PLUGIN_BUNDLED_LIBRARIES})
     COMPONENT Runtime)
 endforeach(bundled_library)
 
-# Copy the native assets provided by the build.dart from all packages.
+# Copy the native assets provided by the hook/build.dart from all packages.
 set(NATIVE_ASSETS_DIR "${PROJECT_BUILD_DIR}native_assets/linux/")
 install(DIRECTORY "${NATIVE_ASSETS_DIR}"
    DESTINATION "${INSTALL_BUNDLE_LIB_DIR}"
@@ -128,3 +126,16 @@ if(NOT CMAKE_BUILD_TYPE MATCHES "Debug")
   install(FILES "${AOT_LIBRARY}" DESTINATION "${INSTALL_BUNDLE_LIB_DIR}"
     COMPONENT Runtime)
 endif()
+
+# >>> v2ray_box: bundles the cores >>>
+# Added by "dart run v2ray_box:setup linux", which also fills cores/.
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/cores")
+  install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/cores"
+    DESTINATION "${CMAKE_INSTALL_PREFIX}"
+    USE_SOURCE_PERMISSIONS
+    COMPONENT Runtime
+    PATTERN ".*" EXCLUDE)
+else()
+  message(WARNING "The app gets no VPN cores: run dart run v2ray_box:setup linux")
+endif()
+# <<< v2ray_box <<<

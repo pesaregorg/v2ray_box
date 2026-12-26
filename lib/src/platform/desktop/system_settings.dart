@@ -159,9 +159,10 @@ Map<String, String> _fields(String text) => {
 };
 
 /// One entry per line, or `networksetup`'s word for none. An empty list is
-/// printed as a sentence ("There aren't any ...").
+/// printed as a sentence ("There aren't any ..."); an empty line is a list
+/// with an empty entry, which System Settings can leave behind.
 List<String> _listOrEmpty(String text) =>
-    text.isEmpty || text.contains(' ') ? ['Empty'] : text.split('\n');
+    text.contains(' ') ? ['Empty'] : text.split('\n');
 
 // --------------------------------------------------------------------- Linux
 
