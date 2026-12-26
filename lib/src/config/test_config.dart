@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
+
 import '../models/core_engine.dart';
 import '../profile/proxy_profile.dart';
 import 'config_common.dart';
@@ -102,6 +104,10 @@ Map<String, dynamic> _singbox(
           },
       ],
       'default_domain_resolver': singboxResolver(options),
+      // Measures past a running tunnel. Not on Android: the app is outside
+      // its own tunnel there, and a child process may not watch the routes.
+      if (defaultTargetPlatform != TargetPlatform.android)
+        'auto_detect_interface': true,
     },
   };
 }

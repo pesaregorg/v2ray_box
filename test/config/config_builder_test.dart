@@ -92,11 +92,69 @@ void main() {
     expect(bridge, isNot(contains('env')));
 
     final ios = _config(_build(xray, TargetPlatform.iOS, vpn));
-    expect(ios['env'], {'xray.location.asset': '/data'});
+    expect(ios['env'], {
+      'xray.location.asset': '/data',
+      'libxray.conntrack': 'true',
+    });
     expect(
       ((ios['inbounds'] as List).first as Map)['settings'],
       isNot(contains('name')),
     );
+    expect(
+      _config(_build(xray, TargetPlatform.macOS, vpn))['env'],
+      isNot(contains('libxray.conntrack')),
+    );
+  });
+
+  test('iOS: IPv6 cannot leak and the LAN stays outside the tunnel', () {
+    const blocked = {
+      'ip': ['::/0'],
+      'outboundTag': 'block',
+    };
+    List<dynamic> rules(TargetPlatform platform, ConfigOptions options) =>
+        (_config(_build(xray, platform, vpn, options: options))['routing']
+                as Map)['rules']
+            as List;
+    const withIpv6 = ConfigOptions(ipv6Mode: Ipv6Mode.preferIpv4);
+    expect(
+      rules(TargetPlatform.iOS, const ConfigOptions()),
+      contains(equals(blocked)),
+    );
+    expect(
+      rules(TargetPlatform.iOS, withIpv6),
+      isNot(contains(equals(blocked))),
+    );
+    expect(
+      rules(TargetPlatform.android, const ConfigOptions()),
+      isNot(contains(equals(blocked))),
+    );
+
+    Map<dynamic, dynamic> tun(
+      TargetPlatform platform, {
+      bool bypassLan = true,
+    }) =>
+        (_config(
+                      _build(
+                        singbox,
+                        platform,
+                        vpn,
+                        options: ConfigOptions(
+                          routing: RoutingOptions(bypassLan: bypassLan),
+                        ),
+                      ),
+                    )['inbounds']
+                    as List)
+                .firstWhere((i) => (i as Map)['type'] == 'tun')
+            as Map;
+    expect(
+      tun(TargetPlatform.iOS)['route_exclude_address'],
+      containsAll(['192.168.0.0/16', 'fe80::/10']),
+    );
+    expect(
+      tun(TargetPlatform.iOS, bypassLan: false),
+      isNot(contains('route_exclude_address')),
+    );
+    expect(tun(TargetPlatform.macOS), isNot(contains('route_exclude_address')));
   });
 
   test('a raw config on Android gets a tunnel name but keeps its own', () {

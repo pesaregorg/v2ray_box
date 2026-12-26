@@ -80,6 +80,13 @@ Map<String, dynamic> buildXrayConfig(ConnectionSpec spec) {
             'port': '53',
             'outboundTag': 'dns-out',
           },
+        // iOS routes IPv6 into the tunnel even when it is switched off, so
+        // that it cannot leak around it. Refuse it here.
+        if (spec.isVpn && spec.isIos && !usesIpv6(o))
+          {
+            'ip': ['::/0'],
+            'outboundTag': 'block',
+          },
         for (final rule in rules) ..._rules(rule, proxy),
         // A balancer is not an outbound, so it cannot be the default one.
         if (group) {'network': 'tcp,udp', ...proxy},
@@ -100,8 +107,9 @@ Map<String, dynamic> buildXrayConfig(ConnectionSpec spec) {
 /// Root `env` values: static settings Xray reads like environment variables.
 Map<String, String> xrayEnvironment(ConnectionSpec spec) => {
   if (spec.dataDirectory.isNotEmpty) 'xray.location.asset': spec.dataDirectory,
-  // Lets libXray drop open connections when the network changes.
-  if (spec.isAndroid) 'libxray.conntrack': 'true',
+  // Lets libXray drop open connections when the network changes (Android and
+  // iOS; the desktop executable does not read it).
+  if (!spec.isDesktop) 'libxray.conntrack': 'true',
 };
 
 /// The `log` object for [level].

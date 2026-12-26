@@ -85,7 +85,9 @@ class TunSpec {
   /// Interface address in CIDR form.
   final String address4;
 
-  /// IPv6 interface address in CIDR form; null keeps the tunnel IPv4-only.
+  /// IPv6 interface address in CIDR form, or null when IPv6 is switched off.
+  /// A platform may still route IPv6 into the tunnel then, so that it cannot
+  /// leak around it (iOS does); the configuration refuses it in that case.
   final String? address6;
 
   /// DNS servers announced to the system for the tunnel.

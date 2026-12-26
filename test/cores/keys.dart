@@ -101,7 +101,11 @@ class TestKeys {
         ..useCertificateChain(longChain.path)
         ..usePrivateKey(keys.keyPath),
     );
-    keys.realityTarget.listen((r) => r.response.close());
+    // REALITY servers drop their probe connections without a goodbye.
+    keys.realityTarget.listen(
+      (r) => r.response.close(),
+      onError: (Object _) {},
+    );
     return keys;
   }
 
