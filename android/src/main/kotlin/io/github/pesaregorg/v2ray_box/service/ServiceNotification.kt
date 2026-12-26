@@ -85,7 +85,8 @@ internal class ServiceNotification(private val service: Service) {
         return sequenceOf("drawable", "mipmap")
             .map { if (name == null) 0 else service.resources.getIdentifier(name, it, service.packageName) }
             .firstOrNull { it != 0 }
-            ?: service.applicationInfo.icon
+            ?: service.applicationInfo.icon.takeIf { it != 0 }
+            ?: R.drawable.v2ray_box_tile
     }
 
     private companion object {

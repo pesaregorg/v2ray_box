@@ -484,7 +484,7 @@ def engine_restart(server):
     pid, engine = shell(f"pidof {PKG}"), call("engine_id")
     # Finishes the activity, and with it the Flutter engine, then opens a new one.
     shell(f"am start -n {PKG}/.MainActivity --activity-clear-task")
-    wait(lambda: harness_alive() and call("engine_id") != engine, "a new Flutter engine", 40)
+    wait(lambda: harness_alive() not in (None, engine), "a new Flutter engine", 40)
     assert shell(f"pidof {PKG}") == pid, "the process was restarted"
     events = wait(lambda: call("events"), "events of the new engine")
     print("    same process", pid, "- first event of the new engine:", events[0]["type"], events[0]["data"])
@@ -580,8 +580,9 @@ def revoke(server):
 
 
 def harness_alive():
+    """The id of the Flutter engine that answers, or None."""
     try:
-        return call("status", _timeout=2)
+        return call("engine_id", _timeout=2)
     except (OSError, http.client.HTTPException):
         return None
 

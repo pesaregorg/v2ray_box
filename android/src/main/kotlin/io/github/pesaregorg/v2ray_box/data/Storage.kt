@@ -2,6 +2,7 @@ package io.github.pesaregorg.v2ray_box.data
 
 import android.content.Context
 import android.os.Environment
+import android.os.SystemClock
 import android.util.AtomicFile
 import android.util.Log
 import io.github.pesaregorg.v2ray_box.StartRequest
@@ -25,6 +26,9 @@ internal class Storage private constructor(context: Context) {
     private val request = JsonFile(File(stateDir, "request.json"))
     private val setupFile = JsonFile(File(stateDir, "setup.json"))
     private val trafficFile = JsonFile(File(stateDir, "traffic.json"))
+
+    @Volatile
+    private var trafficSaved = 0L
 
     fun readSetting(key: String): String? = settings.read { if (has(key)) getString(key) else null }
 
@@ -51,14 +55,26 @@ internal class Storage private constructor(context: Context) {
     fun totalTraffic(): Map<String, Long> =
         trafficFile.read { mapOf("upload" to optLong("upload"), "download" to optLong("download")) }
 
-    fun addTraffic(upload: Long, download: Long) = trafficFile.write {
-        put("upload", optLong("upload") + upload)
-        put("download", optLong("download") + download)
+    /** Counted in memory at once, written to disk every [TRAFFIC_SAVE_MS]. */
+    fun addTraffic(upload: Long, download: Long) {
+        trafficFile.edit {
+            put("upload", optLong("upload") + upload)
+            put("download", optLong("download") + download)
+        }
+        val now = SystemClock.elapsedRealtime()
+        if (now - trafficSaved < TRAFFIC_SAVE_MS) return
+        trafficSaved = now
+        trafficFile.save()
     }
+
+    /** To be called when a connection ends. */
+    fun flushTraffic() = trafficFile.save()
 
     fun resetTraffic() = trafficFile.replace(JSONObject())
 
     companion object {
+        private const val TRAFFIC_SAVE_MS = 10_000
+
         @Volatile
         private var instance: Storage? = null
 
@@ -101,6 +117,10 @@ private class JsonFile(file: File) {
     @Synchronized
     fun <T> read(block: JSONObject.() -> T): T = json.block()
 
+    /** Changes the value in memory only, until [save]. */
+    @Synchronized
+    fun edit(block: JSONObject.() -> Unit) = json.block()
+
     @Synchronized
     fun write(block: JSONObject.() -> Unit) {
         json.block()
@@ -113,7 +133,8 @@ private class JsonFile(file: File) {
         save()
     }
 
-    private fun save() {
+    @Synchronized
+    fun save() {
         val stream = file.startWrite()
         try {
             stream.write(json.toString().toByteArray())

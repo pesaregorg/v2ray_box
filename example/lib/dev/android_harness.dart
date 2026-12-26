@@ -81,7 +81,7 @@ Future<Object?> _run(String command, Map<String, dynamic> a) async {
           android: AndroidOptions(
             startOnBoot: a['startOnBoot'] == true,
             quickSettingsTile: a['quickSettingsTile'] == true,
-            askNotificationPermission: false,
+            askNotificationPermission: a['askNotifications'] == true,
           ),
         ),
       );

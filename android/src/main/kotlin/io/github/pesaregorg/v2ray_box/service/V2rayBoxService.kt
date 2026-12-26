@@ -200,6 +200,7 @@ internal class V2rayBoxService : VpnService() {
     }
 
     private fun stopCores(keepTunnel: Boolean = false) {
+        Storage.of(this).flushTraffic()
         XrayCore.stop()
         singbox?.stop()
         singbox = null
