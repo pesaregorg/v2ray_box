@@ -617,28 +617,28 @@ if (!profile.supports(CoreEngine.xray)) {
 
 | 协议 | Xray | sing-box | 备注 |
 |---|---|---|---|
-| VLESS | 是 | 是 | |
-| 使用 Vision flow 的 VLESS | 是 | 是 | |
-| 使用加密（ML-KEM-768）的 VLESS | 是 | 否 | |
-| VMess | 是 | 是 | |
-| Trojan | 是 | 是 | |
-| Shadowsocks，AEAD 和 2022 加密方式 | 是 | 是 | |
-| 使用传输方式或 TLS 的 Shadowsocks | 是 | 否 | |
-| 使用 simple-obfs（HTTP 模式）的 Shadowsocks | 是 | 是 | |
-| 使用 v2ray-plugin 或 ShadowTLS 的 Shadowsocks | 否 | 是 | |
-| Hysteria2 | 是 | 是 | 包括 Salamander、Gecko 和端口跳跃 |
-| Hysteria 1 | 否 | 是 | |
-| TUIC v5 | 否 | 是 | |
-| WireGuard | 是 | 是 | sing-box：见下方说明 |
-| SSH | 否 | 是 | |
-| SOCKS5 | 是 | 是 | |
-| SOCKS4、SOCKS4a | 否 | 是 | |
-| HTTP 和 HTTPS 代理 | 是 | 是 | |
-| AnyTLS | 否 | 是 | |
-| Snell v4、v6 | 否 | 是 | |
-| Naive | 否 | 是 | 未测试。Android 版 sing-box 构建不包含它 |
-| MASQUE | 是 | 否 | WARP 变体只经过核心的配置检查，没有实际传输流量 |
-| AmneziaWG | 否 | 否 | |
+| VLESS | 支持 | 支持 | |
+| 使用 Vision flow 的 VLESS | 支持 | 支持 | |
+| 使用加密（ML-KEM-768）的 VLESS | 支持 | 不支持 | |
+| VMess | 支持 | 支持 | |
+| Trojan | 支持 | 支持 | |
+| Shadowsocks，AEAD 和 2022 加密方式 | 支持 | 支持 | |
+| 使用传输方式或 TLS 的 Shadowsocks | 支持 | 不支持 | |
+| 使用 simple-obfs（HTTP 模式）的 Shadowsocks | 支持 | 支持 | |
+| 使用 v2ray-plugin 或 ShadowTLS 的 Shadowsocks | 不支持 | 支持 | |
+| Hysteria2 | 支持 | 支持 | 包括 Salamander、Gecko 和端口跳跃 |
+| Hysteria 1 | 不支持 | 支持 | |
+| TUIC v5 | 不支持 | 支持 | |
+| WireGuard | 支持 | 支持 | sing-box：见下方说明 |
+| SSH | 不支持 | 支持 | |
+| SOCKS5 | 支持 | 支持 | |
+| SOCKS4、SOCKS4a | 不支持 | 支持 | |
+| HTTP 和 HTTPS 代理 | 支持 | 支持 | |
+| AnyTLS | 不支持 | 支持 | |
+| Snell v4、v6 | 不支持 | 支持 | |
+| Naive | 不支持 | 支持 | 未测试。Android 版 sing-box 构建不包含它 |
+| MASQUE | 支持 | 不支持 | WARP 变体只经过核心的配置检查，没有实际传输流量 |
+| AmneziaWG | 不支持 | 不支持 | |
 
 关于在 sing-box 中使用 WireGuard 的说明：在 macOS 上的测试中，除非流量经过 `direct` detour，否则它无法与同一台 Mac 上的服务器完成握手。原因尚不清楚。在依赖它之前，请先在 iOS 和 macOS 上用远程服务器测试。
 
@@ -646,28 +646,28 @@ if (!profile.supports(CoreEngine.xray)) {
 
 | 传输方式 | 链接中的值 | Xray | sing-box |
 |---|---|---|---|
-| TCP（raw） | `tcp` | 是 | 是 |
-| 带 HTTP 头部的 TCP | `tcp` 和 `headerType=http` | 是 | 是，但不能与 TLS 同时使用 |
-| WebSocket | `ws` | 是 | 是 |
-| gRPC | `grpc` | 是 | 是 |
-| HTTPUpgrade | `httpupgrade` | 是 | 是 |
-| XHTTP | `xhttp` | 是 | 否 |
-| mKCP | `kcp` | 是 | 否 |
-| HTTP/2 | `http` 或 `h2` | 否，已从 Xray 中移除 | 是 |
-| QUIC | `quic` | 否，已从 Xray 中移除 | 是 |
+| TCP（raw） | `tcp` | 支持 | 支持 |
+| 带 HTTP 头部的 TCP | `tcp` 和 `headerType=http` | 支持 | 支持，但不能与 TLS 同时使用 |
+| WebSocket | `ws` | 支持 | 支持 |
+| gRPC | `grpc` | 支持 | 支持 |
+| HTTPUpgrade | `httpupgrade` | 支持 | 支持 |
+| XHTTP | `xhttp` | 支持 | 不支持 |
+| mKCP | `kcp` | 支持 | 不支持 |
+| HTTP/2 | `http` 或 `h2` | 不支持，已从 Xray 中移除 | 支持 |
+| QUIC | `quic` | 不支持，已从 Xray 中移除 | 支持 |
 
 ### 安全性
 
 | 特性 | Xray | sing-box |
 |---|---|---|
-| TLS | 是 | 是 |
-| REALITY | 是，可基于 TCP、XHTTP 和 gRPC | 是 |
-| 使用 ML-DSA-65 密钥（`pqv`）的 REALITY | 是 | 否 |
-| uTLS 指纹（`fp`） | 是 | 是。sing-box 不认识的指纹会变为 `chrome` |
-| Encrypted Client Hello（`ech`） | 是 | 是 |
-| 跳过证书验证（`insecure=1`） | 否，已从 Xray 中移除 | 是 |
-| 可接受的证书哈希或名称（`pcs`、`vcn`） | 是 | 否 |
-| 连接公网地址时使用不加密的 VLESS 或不带 TLS 的 Trojan | 否，Xray 会拒绝 | 是 |
+| TLS | 支持 | 支持 |
+| REALITY | 支持，可基于 TCP、XHTTP 和 gRPC | 支持 |
+| 使用 ML-DSA-65 密钥（`pqv`）的 REALITY | 支持 | 不支持 |
+| uTLS 指纹（`fp`） | 支持 | 支持。sing-box 不认识的指纹会变为 `chrome` |
+| Encrypted Client Hello（`ech`） | 支持 | 支持 |
+| 跳过证书验证（`insecure=1`） | 不支持，已从 Xray 中移除 | 支持 |
+| 可接受的证书哈希或名称（`pcs`、`vcn`） | 支持 | 不支持 |
+| 连接公网地址时使用不加密的 VLESS 或不带 TLS 的 Trojan | 不支持，Xray 会拒绝 | 支持 |
 
 如果 sing-box 会悄悄跳过链接所要求的某项安全检查，插件会拒绝在这种情况下使用 sing-box。
 
@@ -719,9 +719,9 @@ await box.connectProfiles(
 
 | 组 | 行为 | Xray | sing-box |
 |---|---|---|---|
-| `urlTest`（默认） | 使用最快的服务器，并定期测试所有服务器 | 是 | 是 |
-| `selector` | 使用你通过 `selectOutbound` 选择的服务器 | 否 | 是 |
-| `loadBalance` | 把连接分散到所有服务器 | 是 | 否 |
+| `urlTest`（默认） | 使用最快的服务器，并定期测试所有服务器 | 支持 | 支持 |
+| `selector` | 使用你通过 `selectOutbound` 选择的服务器 | 不支持 | 支持 |
+| `loadBalance` | 把连接分散到所有服务器 | 支持 | 不支持 |
 
 所选核心必须支持列表中的每一台服务器。`ConfigOptions` 中的 `connectionTestUrl` 和 `connectionTestInterval` 用于控制测试。另见[第 18 节](#server-groups)。
 
@@ -807,7 +807,7 @@ final subscriptions = [
 | `core_missing` | 应用中没有所选核心 | 添加该核心，或选择另一个核心 |
 | `invalid_config` | 核心拒绝了该配置 | 查看消息和日志 |
 | `start_failed` | 核心或隧道没有启动 | 查看消息和日志 |
-| `core_crashed` | 核心在连接期间退出 | 提示用户重新连接 |
+| `core_crashed` | 核心在连接期间退出 | 提供重新连接的选项 |
 | `revoked` | 另一个 VPN 应用接管了连接，或用户在系统设置中撤销了 VPN（Android） | 显示为已断开 |
 | `elevation_denied` | 用户拒绝授予管理员权限（桌面端，VPN 模式） | 建议改用代理模式 |
 | `unknown` | 没有已知名称的警报。在 Linux 上和 macOS 的 App Sandbox 中还可能表示：无法设置系统代理，但连接可用 | 显示消息 |
@@ -1046,10 +1046,10 @@ await box.setConfigOptions(
 
 | 地址形式 | Xray | sing-box |
 |---|---|---|
-| `8.8.8.8` | 是 | 是 |
-| `tcp://8.8.8.8` | 是 | 是 |
-| `https://8.8.8.8/dns-query` | 是 | 是 |
-| `tls://8.8.8.8` | 否 | 是 |
+| `8.8.8.8` | 支持 | 支持 |
+| `tcp://8.8.8.8` | 支持 | 支持 |
+| `https://8.8.8.8/dns-query` | 支持 | 支持 |
+| `tls://8.8.8.8` | 不支持 | 支持 |
 
 ### TLS 分片与噪声
 
@@ -1352,7 +1352,7 @@ App Sandbox 处于启用状态。请使用代理模式，或关闭沙盒，见[�
 如果消息中提到 systemd-resolved，说明 `resolvectl` 程序缺失或无法工作。请安装 systemd-resolved，或改用 sing-box。
 
 **Linux 上的 VPN 模式失败，且没有出现密码提示。**
-请安装包含 `pkexec` 的软件包（`polkit` 或 `policykit-1`）。桌面会话中还需要有负责显示提示的 polkit 代理程序（agent）。也可以改用 `setcap`，见[第 6 节](#linux-setup)。
+请安装包含 `pkexec` 的软件包（`polkit` 或 `policykit-1`）。桌面会话中还需要有负责显示提示的 polkit agent。也可以改用 `setcap`，见[第 6 节](#linux-setup)。
 
 **在 Linux 上，程序不使用代理。**
 插件只能为 GNOME 和 KDE 设置系统代理，而且有些程序不遵循该设置。请在程序的设置中填入地址 `127.0.0.1` 和本地端口，或使用 VPN 模式。
@@ -1366,7 +1366,7 @@ App Sandbox 处于启用状态。请使用代理模式，或关闭沙盒，见[�
 ### 行为变化
 
 - 方法失败时不再返回 `false`。它们返回 `Future<void>`，并抛出 `V2rayBoxException`。
-- 不会读取 1.x 的设置。应用首次启动时会使用默认选项。
+- 不会读取 1.x 的设置。升级后，应用会以默认选项启动一次。
 - 端口有变化：`mixedPort` 变为 `socksPort`，Xray 另有 `httpPort`。
 - 链接参数 `mux` 和 `mux-max-streams` 会被忽略。请改用 `ConfigOptions.mux`。
 - `ConfigOptions` 从下一次连接起生效，`restart` 不再接受链接参数。
