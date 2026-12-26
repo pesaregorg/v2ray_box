@@ -9,6 +9,8 @@ import 'routing_options.dart';
 
 /// Tunnel interface addresses.
 const tunAddress4 = '172.19.0.1/30';
+
+/// See [tunAddress4].
 const tunAddress6 = 'fdfe:dcba:9876::1/126';
 
 /// Private and link-local ranges sent directly by "bypass LAN". 198.18.0.0/15
@@ -80,12 +82,19 @@ bool isIp(String text) => InternetAddress.tryParse(text) != null;
 
 /// A DNS server address split into parts.
 class DnsAddress {
+  /// Creates an address; [parse] is the usual way.
   const DnsAddress(this.scheme, this.host, this.port, this.path);
 
   /// `udp`, `tcp`, `tls`, `https`, `h3` or `quic`.
   final String scheme;
+
+  /// Host name or IP address.
   final String host;
+
+  /// Port; null for the default of [scheme].
   final int? port;
+
+  /// Path of `https` and `h3` servers, or empty.
   final String path;
 
   /// Parses `8.8.8.8`, `8.8.8.8:53`, `tcp://8.8.8.8`, `https://host/path`.

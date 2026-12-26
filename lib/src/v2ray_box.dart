@@ -245,11 +245,11 @@ class V2rayBox {
     String? userAgent,
     Duration timeout = const Duration(seconds: 20),
     bool throughProxy = false,
-  }) => downloadSubscription(
+  }) async => downloadSubscription(
     url,
     userAgent: userAgent ?? 'v2ray_box/2.0',
     timeout: timeout,
-    proxy: throughProxy ? _runningProxy : null,
+    proxy: throughProxy ? await _runningProxy() : null,
   );
 
   // --------------------------------------------------------------- connection
@@ -549,7 +549,7 @@ class V2rayBox {
   /// Delay of a request through the running connection in milliseconds, or -1.
   /// [timeout] is in milliseconds.
   Future<int> pingConnected({int timeout = 7000}) async {
-    final proxy = _runningProxy;
+    final proxy = await _runningProxy();
     return proxy == null
         ? -1
         : httpDelay(
@@ -559,11 +559,14 @@ class V2rayBox {
           );
   }
 
-  /// `findProxy` value of the last connection's local port. Nothing listens
-  /// there once it has ended, so a request then fails by itself.
-  String? get _runningProxy {
+  /// `findProxy` value of the running connection's local port; null when there
+  /// is none, so that downloads then go directly.
+  Future<String?> _runningProxy() async {
     final connection = _connection;
-    if (connection == null) return null;
+    if (connection == null ||
+        await _platform.getStatus() != VpnStatus.started) {
+      return null;
+    }
     final port = buildStartRequest(connection).localProxy.anyHttpPort;
     if (port == 0) return null;
     final o = connection.options;
@@ -658,10 +661,7 @@ class V2rayBox {
       _platform.getAppIcon(packageName);
 
   /// Geo data files used by Xray routing rules.
-  late final GeoAssets geoAssets = GeoAssets(
-    _platform,
-    proxy: () => _runningProxy,
-  );
+  late final GeoAssets geoAssets = GeoAssets(_platform, proxy: _runningProxy);
 
   // --------------------------------------------------------------- 1.x names
 

@@ -13,6 +13,7 @@ import 'outbound_group_type.dart';
 /// session text stores, so a restarted app can rebuild the running
 /// configuration exactly.
 class ConnectionSpec {
+  /// Creates a spec from values that are already settled.
   const ConnectionSpec({
     required this.engine,
     required this.mode,
@@ -29,9 +30,16 @@ class ConnectionSpec {
     this.dataDirectory = '',
   });
 
+  /// The core that runs the connection.
   final CoreEngine engine;
+
+  /// Tunnel or local ports only.
   final VpnMode mode;
+
+  /// The platform the configuration is for, which need not be this one.
   final TargetPlatform platform;
+
+  /// Name shown by the system.
   final String name;
 
   /// Empty when [rawConfig] is set.
@@ -40,22 +48,37 @@ class ConnectionSpec {
   /// A complete core configuration supplied by the app.
   final String? rawConfig;
 
+  /// How one of several [profiles] is picked.
   final OutboundGroupType group;
+
+  /// Options in force for this connection.
   final ConfigOptions options;
 
   /// Resolved local ports; unlike in [options], never 0.
   final int socksPort;
+
+  /// See [socksPort].
   final int httpPort;
+
+  /// See [socksPort].
   final int statsPort;
 
   /// Clash API secret.
   final String secret;
 
+  /// Directory of the geo files; empty leaves it to the core.
   final String dataDirectory;
 
+  /// Whether a tunnel is created.
   bool get isVpn => mode == VpnMode.vpn;
+
+  /// Whether [platform] is Android.
   bool get isAndroid => platform == TargetPlatform.android;
+
+  /// Whether [platform] is iOS.
   bool get isIos => platform == TargetPlatform.iOS;
+
+  /// Whether [platform] runs the cores as desktop programs.
   bool get isDesktop => !isAndroid && !isIos;
 
   /// Whether several profiles share the `proxy` tag.
@@ -66,6 +89,7 @@ class ConnectionSpec {
       ? [for (var i = 1; i <= profiles.length; i++) 'proxy-$i']
       : const ['proxy'];
 
+  /// Restores a spec written by [toJson].
   factory ConnectionSpec.fromJson(Map<String, dynamic> json) => ConnectionSpec(
     engine: CoreEngine.fromString(json['engine'] as String?),
     mode: VpnMode.fromString(json['mode'] as String?),
@@ -95,6 +119,7 @@ class ConnectionSpec {
     dataDirectory: json['dataDirectory'] as String? ?? '',
   );
 
+  /// JSON form, stored as the session text.
   Map<String, dynamic> toJson() => withoutNulls({
     'engine': engine.value,
     'mode': mode.value,

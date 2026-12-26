@@ -7,6 +7,7 @@ import 'outbound_group.dart';
 
 /// Client of the Clash API that sing-box serves on loopback.
 class ClashApi {
+  /// Talks to the endpoint in [_stats].
   ClashApi(this._stats);
 
   final StatsSpec _stats;
@@ -88,9 +89,11 @@ class ClashApi {
     );
   }
 
+  /// Makes the selector [group] use [tag].
   Future<void> select(String group, String tag) =>
       _call('PUT', ['proxies', group], body: {'name': tag});
 
+  /// Measures the delay of every member of [group] with a request for [url].
   Future<void> test(String group, String url) => _call(
     'GET',
     ['group', group, 'delay'],

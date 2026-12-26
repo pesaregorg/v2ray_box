@@ -61,6 +61,9 @@ Future<String> checkConfig(CoreEngine engine, String config) async {
   await done;
   final text = '$output';
   if (code != 0) return text;
+  if (Platform.environment['V2RAY_BOX_CORE_LOG'] case final path?) {
+    await File(path).writeAsString(text, mode: FileMode.append);
+  }
   return singbox && text.contains(RegExp('WARN|deprecated')) ? text : '';
 }
 

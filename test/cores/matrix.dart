@@ -539,7 +539,8 @@ List<Combination> buildMatrix(TestKeys k) {
     ),
     Combination(
       'hysteria2 port hopping, noise',
-      link('hy2', 'secret', 'mport={port}-{port}&hop-interval=10&{tls}'),
+      // Nothing listens on port 9, so only hopping reaches the server.
+      'hy2://secret@127.0.0.1:9?mport={port}-{port}&hop-interval=10&{tls}#t',
       singboxServer: {
         'type': 'hysteria2',
         'users': [

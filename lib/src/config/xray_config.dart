@@ -57,7 +57,7 @@ Map<String, dynamic> buildXrayConfig(ConnectionSpec spec) {
     if (fakeDns)
       'fakeDns': [
         {'ipPool': '198.18.0.0/15', 'poolSize': 65535},
-        if (usesIpv6(o)) {'ipPool': 'fc00::/18', 'poolSize': 65535},
+        if (usesIpv6(o)) {'ipPool': '2001:2::/48', 'poolSize': 65535},
       ],
     'routing': {
       // Resolving names for IP rules costs a lookup, so only on demand.
@@ -97,12 +97,14 @@ Map<String, dynamic> buildXrayConfig(ConnectionSpec spec) {
   };
 }
 
+/// Root `env` values: static settings Xray reads like environment variables.
 Map<String, String> xrayEnvironment(ConnectionSpec spec) => {
   if (spec.dataDirectory.isNotEmpty) 'xray.location.asset': spec.dataDirectory,
   // Lets libXray drop open connections when the network changes.
   if (spec.isAndroid) 'libxray.conntrack': 'true',
 };
 
+/// The `log` object for [level].
 Map<String, dynamic> xrayLog(LogLevel level) => {
   'logLevel': level.name,
   // One line per connection, which only helps while debugging.
@@ -123,6 +125,7 @@ Map<String, dynamic> xrayStats(int port) => {
   'metrics': {'listen': '127.0.0.1:$port'},
 };
 
+/// The tunnel inbound of VPN mode.
 Map<String, dynamic> xrayTunInbound(
   ConnectionSpec spec, {
   bool fakeDns = false,
@@ -157,6 +160,7 @@ List<String> tunDnsServers(ConfigOptions o) => [
   if (usesIpv6(o)) '2606:4700:4700::1111',
 ];
 
+/// The local SOCKS and HTTP ports.
 List<Map<String, dynamic>> xrayLocalInbounds(ConnectionSpec spec) {
   final o = spec.options;
   final listen = o.allowLan ? '0.0.0.0' : '127.0.0.1';

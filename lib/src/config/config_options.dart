@@ -202,8 +202,8 @@ class FragmentOptions {
     this.noiseDelay = '10-16',
   });
 
-  /// Split the TLS ClientHello. sing-box picks sizes and timing itself and
-  /// ignores [packets], [length] and [delay].
+  /// Split the TLS ClientHello. sing-box picks sizes and timing itself,
+  /// ignores [packets], [length] and [delay], and cannot do it for REALITY.
   final bool enabled;
 
   /// Xray: `tlshello`, or a range of packets such as `1-3`.

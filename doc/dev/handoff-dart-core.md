@@ -51,7 +51,7 @@ sing-box warning. "-" = `supports()` is false, with the reason given.
 | VLESS XHTTP plain, TLS + extra, REALITY | T: X | - no xhttp |
 | VLESS / VMess mKCP, + seed and header | T: X | - no mKCP |
 | VLESS HTTP/2 TLS; QUIC transport | - removed from Xray | T: S |
-| TLS fragment on TLS and on REALITY | T: X | T: X |
+| TLS fragment on TLS; on REALITY | T: X, seen on the wire | T: X, seen on the wire; REALITY: the core has no fragment, left out |
 | VMess raw | T: X, S | T: X, S |
 | VMess WS TLS, gRPC TLS, HTTPUpgrade | T: X | T: X |
 | VMess with sing-box multiplex | T: S (plain) | T: S |
@@ -77,10 +77,16 @@ sing-box warning. "-" = `supports()` is false, with the reason given.
 | MASQUE WARP | validated only | - Xray only |
 | Naive (https, quic) | - sing-box only | **not validated**: this binary has no `naive` |
 
-Note: on macOS sing-box connects a WireGuard socket in a way that cannot reach
-the same host (a Darwin-only fast path in its wireguard-go), so this row runs
-through a `direct` detour, which uses an ordinary socket. The configuration
-without a detour is accepted, but its traffic was not tested.
+Note: without a detour, sing-box's WireGuard did not complete a handshake with a
+server on the same Mac, neither on loopback ("can't assign requested address")
+nor on the LAN address (no error). The cause is not known; the loopback error
+comes from the Darwin-only socket code of its wireguard-go, which iOS shares.
+The row therefore runs through a `direct` detour, which uses an ordinary socket.
+**Test sing-box WireGuard on iOS and macOS against a remote server.**
+
+`test/cores/wire_test.dart` looks at the bytes for options that a core could
+ignore without breaking traffic: fragment (first pieces of the ClientHello), mux
+on both cores (number of connections), noise (first UDP packet).
 
 Also carried traffic on both cores: chain through a SOCKS detour, auto-select
 with a dead member, password on the local ports, server name resolved by the
@@ -116,7 +122,8 @@ sing-box region and ad presets were tried once against the live rule sets.
    area.
 6. Android additions (tunnel name `xray0`, `libxray.conntrack`) are applied and
    have builder tests. The auxiliary instance does not carry the flag.
-7. Many members of the frozen models have no dartdoc comment.
+7. About 90 members of the frozen models, the platform interface and the
+   `*_options.dart` files have no dartdoc comment. The Dart core files have.
 8. `test/cores/cores.dart` holds the default binary path the brief asked for,
    an absolute path in the owner's home. Consider `test/` in `.pubignore`.
 
@@ -124,6 +131,7 @@ sing-box region and ad presets were tried once against the live rule sets.
 
 - sing-box refuses to start when a rule set has never been downloaded and the
   first server is unreachable. Once cached, it starts.
+- Real-delay ping and the traffic tests ran in proxy mode only.
 - `getOutboundGroups` is empty with Xray; its balancer picks by itself.
 - Clash YAML subscriptions, wg-quick files and SSR links are not read.
 - International domain names are passed on as written, not as punycode.

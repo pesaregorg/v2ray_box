@@ -28,20 +28,24 @@ List<Map<String, dynamic>> buildXrayOutbounds(
   bool resolveServer = true,
 }) {
   final detourTag = p.detour == null ? null : 'detour-$tag';
-  final outbound = p.rawOutbound == null
-      ? _outbound(p, options)
-      : _copy(p.rawOutbound!);
-  outbound['tag'] = tag;
+  final outbound = <String, dynamic>{
+    ...p.rawOutbound == null ? _outbound(p, options) : _copy(p.rawOutbound!),
+    'tag': tag,
+  };
   final sockopt = withoutNulls({
     'dialerProxy': detourTag,
     if (resolveServer && detourTag == null && !isIp(p.address))
       'domainStrategy': xrayDomainStrategy(options.ipv6Mode),
   });
   if (sockopt.isNotEmpty) {
-    final stream =
-        (outbound['streamSettings'] ??= <String, dynamic>{})
-            as Map<String, dynamic>;
-    stream['sockopt'] = {...?(stream['sockopt'] as Map?), ...sockopt};
+    final stream = outbound['streamSettings'] as Map<String, dynamic>?;
+    outbound['streamSettings'] = {
+      ...?stream,
+      'sockopt': {
+        ...?(stream?['sockopt'] as Map<String, dynamic>?),
+        ...sockopt,
+      },
+    };
   }
   return [
     outbound,

@@ -10,6 +10,7 @@ import 'config_options.dart';
 
 /// The sing-box outbounds and endpoints that carry one or more profiles.
 class SingboxOutbounds {
+  /// Entries for the `outbounds` list.
   final List<Map<String, dynamic>> outbounds = [];
 
   /// WireGuard is an endpoint, not an outbound, but shares the tag namespace.
@@ -369,7 +370,9 @@ Map<String, dynamic>? _tls(ProxyProfile p, ConfigOptions options) {
       : _fingerprints.contains(tls.fingerprint)
       ? tls.fingerprint
       : 'chrome';
-  final fragment = options.fragment.enabled && type != TransportType.quic;
+  // The core ignores fragment under REALITY.
+  final fragment =
+      options.fragment.enabled && !reality && type != TransportType.quic;
   return withoutNulls({
     'enabled': true,
     'server_name': effectiveServerName(p),

@@ -74,6 +74,7 @@ Map<String, dynamic> buildSingboxConfig(ConnectionSpec spec) {
   };
 }
 
+/// The `log` object for [level].
 Map<String, dynamic> singboxLog(LogLevel level) => level == LogLevel.none
     ? {'disabled': true}
     : {
@@ -81,6 +82,7 @@ Map<String, dynamic> singboxLog(LogLevel level) => level == LogLevel.none
         'timestamp': true,
       };
 
+/// The control and statistics endpoint.
 Map<String, dynamic> singboxClashApi(ConnectionSpec spec) => {
   'clash_api': {
     'external_controller': '127.0.0.1:${spec.statsPort}',
@@ -88,6 +90,7 @@ Map<String, dynamic> singboxClashApi(ConnectionSpec spec) => {
   },
 };
 
+/// The tunnel inbound of VPN mode on iOS and desktop.
 Map<String, dynamic> singboxTunInbound(ConnectionSpec spec) {
   final o = spec.options;
   return {
@@ -102,6 +105,7 @@ Map<String, dynamic> singboxTunInbound(ConnectionSpec spec) {
   };
 }
 
+/// The local port, SOCKS and HTTP in one.
 Map<String, dynamic> singboxMixedInbound(ConnectionSpec spec) {
   final o = spec.options;
   return {
@@ -123,6 +127,7 @@ String _strategy(Ipv6Mode mode) => switch (mode) {
   Ipv6Mode.only => 'ipv6_only',
 };
 
+/// How outbounds resolve their server's name.
 Map<String, dynamic> singboxResolver(ConfigOptions o) => {
   'server': _dnsDirect,
   'strategy': _strategy(o.ipv6Mode),

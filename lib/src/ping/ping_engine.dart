@@ -17,6 +17,7 @@ import 'ping_result.dart';
 /// Measures delays through an auxiliary core that opens one local port per
 /// profile (`doc/dev/CONTRACT.md`, 4.3).
 class PingEngine {
+  /// Runs auxiliary cores on [_platform].
   PingEngine(this._platform);
 
   final V2rayBoxPlatform _platform;

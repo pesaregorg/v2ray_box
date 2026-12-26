@@ -38,11 +38,11 @@ class GeoAssetStatus {
 class GeoAssets {
   /// Used by `V2rayBox.geoAssets`. [proxy] returns the `findProxy` value of
   /// the running connection, or null.
-  GeoAssets(this._platform, {required String? Function() proxy})
+  GeoAssets(this._platform, {required Future<String?> Function() proxy})
     : _proxy = proxy;
 
   final V2rayBoxPlatform _platform;
-  final String? Function() _proxy;
+  final Future<String?> Function() _proxy;
 
   static const _settingKey = 'geo_sources';
 
@@ -108,13 +108,14 @@ class GeoAssets {
     Duration timeout = const Duration(minutes: 3),
   }) async {
     final directory = await _platform.getDataDirectory();
+    final proxy = throughProxy ? await _proxy() : null;
     for (final MapEntry(:key, :value) in (await getSources()).entries) {
       final (bytes, _) = await httpFetch(
         Uri.tryParse(value) ?? Uri(),
         userAgent: 'v2ray_box',
         timeout: timeout,
         maxBytes: 128 << 20,
-        proxy: throughProxy ? _proxy() : null,
+        proxy: proxy,
       );
       // Both files are protobuf messages whose first field is a list, so they
       // start with 0x0a. An error page does not.

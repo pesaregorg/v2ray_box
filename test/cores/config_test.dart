@@ -153,6 +153,11 @@ void main() {
         final chained = one.copyWith(
           detour: ProxyProfile.parse('socks://127.0.0.1:1080'),
         );
+        final wireguard = ProxyProfile.parse(
+          'wireguard://${base64Encode(List.filled(32, 1))}@node.test:51820'
+          '?publickey=${base64Encode(List.filled(32, 2))}'
+          '&address=10.0.0.2/32#wg',
+        );
         final failures = <String>[];
         for (final platform in TargetPlatform.values) {
           for (final mode in VpnMode.values) {
@@ -169,10 +174,20 @@ void main() {
                 ('one', [one], OutboundGroupType.urlTest),
                 ('chain', [chained], OutboundGroupType.urlTest),
                 ('auto', [one, chained], OutboundGroupType.urlTest),
+                (
+                  'WireGuard in a group',
+                  [wireguard, one],
+                  OutboundGroupType.urlTest,
+                ),
+                (
+                  'WireGuard as a hop',
+                  [one.copyWith(detour: wireguard)],
+                  OutboundGroupType.urlTest,
+                ),
                 if (engine == CoreEngine.xray)
-                  ('balance', [one, one], OutboundGroupType.loadBalance)
+                  ('balance', [one, wireguard], OutboundGroupType.loadBalance)
                 else
-                  ('selector', [one, one], OutboundGroupType.selector),
+                  ('selector', [one, wireguard], OutboundGroupType.selector),
               ]) {
                 final request = buildStartRequest(
                   ConnectionSpec(
@@ -309,6 +324,12 @@ void main() {
         expect(
           await fetchThrough(port, host: 'www.ads.test'),
           isNot(TestSite.body),
+        );
+        // A name that only ends in the same letters is a different domain.
+        expect(
+          await fetchThrough(port, host: 'notshop.test'),
+          TestSite.body,
+          reason: client.log,
         );
         // The server ignores the port, a direct connection does not: nothing
         // listens on 80, so only the site's own port answers directly.
