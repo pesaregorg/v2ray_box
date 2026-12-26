@@ -1,38 +1,37 @@
 plugins {
     id("com.android.application")
-    id("kotlin-android")
+    // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
 
 android {
-    namespace = "com.example.v2ray_box_example"
-    compileSdk = 36
-    ndkVersion = "28.2.13676358"
+    namespace = "io.github.pesaregorg.v2ray_box_example"
+    compileSdk = flutter.compileSdkVersion
+    ndkVersion = flutter.ndkVersion
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    kotlinOptions {
-        jvmTarget = JavaVersion.VERSION_17.toString()
-    }
-
     defaultConfig {
-        applicationId = "com.example.v2ray_box_example"
+        applicationId = "io.github.pesaregorg.v2ray_box_example"
         minSdk = flutter.minSdkVersion
-        targetSdk = 36
-        versionCode = 1
-        versionName = "1.0.0"
-        multiDexEnabled = true
+        targetSdk = flutter.targetSdkVersion
+        versionCode = flutter.versionCode
+        versionName = flutter.versionName
+        // The cores are built for these two.
+        ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
     }
 
     buildTypes {
         release {
+            // Debug keys, so that `flutter run --release` works.
             signingConfig = signingConfigs.getByName("debug")
         }
     }
 
+    // sing-box is an executable: Android must extract it to run it.
     packaging {
         jniLibs {
             useLegacyPackaging = true
@@ -40,10 +39,17 @@ android {
     }
 }
 
+kotlin {
+    compilerOptions {
+        jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
+    }
+}
+
 flutter {
     source = "../.."
 }
 
+// Xray-core, built by scripts/android/build_android_libxray.sh.
 dependencies {
-    implementation(files("libs/libxray.aar"))
+    implementation(fileTree("libs") { include("*.aar") })
 }
