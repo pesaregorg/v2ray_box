@@ -9,6 +9,16 @@ repository: https://github.com/pesaregorg/v2ray_box
 issue_tracker: https://github.com/pesaregorg/v2ray_box/issues
 documentation: https://github.com/pesaregorg/v2ray_box/blob/main/doc/guide.md
 
+screenshots:
+  - description: Connected with Xray in VPN mode, with live speed
+    path: doc/images/example-connect.png
+  - description: Servers of a subscription with usage, expiry and delays
+    path: doc/images/example-servers.png
+  - description: A sing-box group that uses the fastest server
+    path: doc/images/example-group.png
+  - description: The same app in a wide window
+    path: doc/images/example-wide.png
+
 topics:
   - vpn
   - proxy

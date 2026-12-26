@@ -192,6 +192,17 @@ await box.connectWithJson(configJson); // Xray or sing-box, detected
 TLS and REALITY work with both cores. The guide has the
 [complete table](doc/guide.md#protocol-support) with the exceptions.
 
+## Example app
+
+The [example](example) is a complete client: servers, subscriptions, groups, delay
+tests, routing, per-app proxy and logs, with Riverpod and a feature-first
+structure. Its [README](example/README.md) lists which file shows which package
+call.
+
+| | | |
+|---|---|---|
+| ![Connected with Xray in VPN mode, with live speed](doc/images/example-connect.png) | ![Servers of a subscription with usage, expiry and delays](doc/images/example-servers.png) | ![A sing-box group that uses the fastest server](doc/images/example-group.png) |
+
 ## Documentation
 
 - [Guide](doc/guide.md), also in [فارسی](doc/guide.fa.md),
