@@ -8,6 +8,7 @@ import '../../../../core/widgets/layout.dart';
 import '../../../settings/domain/app_settings.dart';
 import '../../../settings/presentation/setting_names.dart';
 import '../../../settings/presentation/settings_controller.dart';
+import '../connection_controller.dart';
 
 /// Which core runs, and whether it takes the whole device or local ports.
 class EnginePanel extends ConsumerWidget {
@@ -20,6 +21,9 @@ class EnginePanel extends ConsumerWidget {
     final controller = ref.read(settingsControllerProvider.notifier);
     final info = ref.watch(coreInfoProvider).value;
     final failure = ref.watch(startupProvider).value;
+    final local = ref.watch(
+      connectionControllerProvider.select((c) => c.active?.localProxy),
+    );
     return Panel(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -44,7 +48,9 @@ class EnginePanel extends ConsumerWidget {
                 run(() => controller.change((s) => s.copyWith(mode: m))),
           ),
           Text(
-            failure != null ? describeError(failure) : _explain(settings, info),
+            failure != null
+                ? describeError(failure)
+                : _explain(settings, info, local),
             style: Theme.of(context).textTheme.bodySmall!.copyWith(
               color: failure != null
                   ? Theme.of(context).colorScheme.error
@@ -56,7 +62,11 @@ class EnginePanel extends ConsumerWidget {
     );
   }
 
-  static String _explain(AppSettings settings, CoreInfo? info) {
+  static String _explain(
+    AppSettings settings,
+    CoreInfo? info,
+    LocalProxySpec? local,
+  ) {
     if (info != null && !info[settings.engine].available) {
       return '${engineName(settings.engine)} is not bundled with this app.';
     }
@@ -73,10 +83,13 @@ class EnginePanel extends ConsumerWidget {
       return 'Apps that follow the system proxy go through the server.';
     }
     String address(int port) => port == 0 ? 'a free port' : '127.0.0.1:$port';
+    // While connected, the running ports: for 0 the package chose a number.
+    final socks = local?.anySocksPort ?? o.socksPort;
+    final http = local?.anyHttpPort ?? o.httpPort;
     return settings.engine == CoreEngine.xray
-        ? 'Only apps that use the proxy at ${address(o.socksPort)} (SOCKS5) '
-              'or ${address(o.httpPort)} (HTTP).'
-        : 'Only apps that use the proxy at ${address(o.socksPort)} '
+        ? 'Only apps that use the proxy at ${address(socks)} (SOCKS5) '
+              'or ${address(http)} (HTTP).'
+        : 'Only apps that use the proxy at ${address(socks)} '
               '(SOCKS5 and HTTP).';
   }
 }

@@ -145,7 +145,7 @@ void main() {
     expect(c.read(connectionControllerProvider).needsReconnect, false);
   });
 
-  test('a connection that ran before the app has no start time', () async {
+  test('a connection the package knows nothing of has no start time', () async {
     await open(FakePlatform()..emit(VpnStatus.started));
     final state = c.read(connectionControllerProvider);
     expect(state.isConnected, true);

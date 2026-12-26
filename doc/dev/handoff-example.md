@@ -74,6 +74,11 @@ with adb input, against a local Xray server whose access log was read:
 
 ## What the package could offer
 
+Status after the lead's review (2026-12-26): items 2, 3 and 5 are done
+(`getActiveConnection`, `CoreEngine.ofConfig`; the example uses both), item 7 is
+documented in the dartdoc, and the harnesses import `material_ui` and are
+analysed again. Items 1, 4, 6 and 8 stand.
+
 1. No capability for start on boot, the tile, the notification (Android), or the
    kill switch and on-demand (iOS). The app takes `per_app` as "Android" and
    asks `defaultTargetPlatform` for iOS.

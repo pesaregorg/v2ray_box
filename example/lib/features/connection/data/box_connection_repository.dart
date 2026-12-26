@@ -55,6 +55,9 @@ class BoxConnectionRepository implements ConnectionRepository {
   Future<void> disconnect() => _box.disconnect();
 
   @override
+  Future<ActiveConnection?> active() => _box.getActiveConnection();
+
+  @override
   Future<int> measureDelay() => _box.pingConnected();
 
   @override

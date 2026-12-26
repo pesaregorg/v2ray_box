@@ -33,6 +33,43 @@ void main() {
     expect(V2rayBox(), same(V2rayBox.instance));
   });
 
+  test('the running connection can be read, also by a new instance', () async {
+    expect(await box.getActiveConnection(), isNull);
+    await box.setCoreEngine(CoreEngine.singbox);
+    await box.setServiceMode(VpnMode.proxy);
+    await box.setConfigOptions(const ConfigOptions(socksPort: 0, httpPort: 0));
+    final asked = DateTime.now();
+    await box.connect(_vless);
+
+    final active = (await box.getActiveConnection())!;
+    expect(active.engine, CoreEngine.singbox);
+    expect(active.mode, VpnMode.proxy);
+    expect(active.profiles.single.name, 'first');
+    expect(active.localProxy.anySocksPort, isNonZero);
+    expect(active.startedAt!.isBefore(asked), isFalse);
+
+    final next = V2rayBox.forPlatform(platform);
+    await next.initialize();
+    final resumed = (await next.getActiveConnection())!;
+    expect(resumed.profiles.single.name, 'first');
+    expect(resumed.localProxy.anySocksPort, active.localProxy.anySocksPort);
+    expect(resumed.startedAt, active.startedAt);
+
+    await box.disconnect();
+    expect(await box.getActiveConnection(), isNull);
+  });
+
+  test('CoreEngine.ofConfig tells the cores apart', () {
+    CoreEngine? of(String key, String field) => CoreEngine.ofConfig({
+      key: [
+        {field: 'x'},
+      ],
+    });
+    expect(of('outbounds', 'protocol'), CoreEngine.xray);
+    expect(of('inbounds', 'type'), CoreEngine.singbox);
+    expect(of('log', 'type'), isNull);
+  });
+
   group('settings', () {
     test(
       'the mode defaults to VPN on mobile and to proxy on desktop',

@@ -98,6 +98,9 @@ class ProxyProfile {
       profileUnsupportedReason(this, engine);
 
   /// A copy with some fields replaced.
+  ///
+  /// A null argument keeps the current value, so this cannot remove a
+  /// [detour]; create the profile again for that.
   ProxyProfile copyWith({
     String? name,
     String? address,

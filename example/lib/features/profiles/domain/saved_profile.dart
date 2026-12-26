@@ -174,13 +174,12 @@ final class ConfigEntry extends SavedProfile {
   Map<String, dynamic> toJson() => {'id': id, 'name': name, 'config': config};
 }
 
-/// Which core a configuration belongs to: Xray calls the kind of an outbound
-/// `protocol`, sing-box calls it `type`. Null when [config] shows neither.
+/// Which core a configuration belongs to, by the package's own rule. Null
+/// when [config] does not show it.
 CoreEngine? engineOfConfig(String config) {
   try {
-    if (jsonDecode(config) case {'outbounds': [final Map outbound, ...]}) {
-      if (outbound['protocol'] is String) return CoreEngine.xray;
-      if (outbound['type'] is String) return CoreEngine.singbox;
+    if (jsonDecode(config) case final Map<String, dynamic> json) {
+      return CoreEngine.ofConfig(json);
     }
   } on FormatException {
     // Not JSON: no core.

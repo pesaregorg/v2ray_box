@@ -764,12 +764,13 @@ await box.disconnect();
 
 ### پس از بسته شدن برنامه
 
-در Android و iOS، با بسته شدن برنامه اتصال ادامه پیدا می‌کند. پس از اجرای بعدی، `initialize` دوباره آن را پیدا می‌کند. سپس `watchStatus`، `watchStats`، `pingConnected` و متدهای گروه مانند قبل کار می‌کنند.
+در Android و iOS، با بسته شدن برنامه اتصال ادامه پیدا می‌کند. پس از اجرای بعدی، `initialize` دوباره آن را پیدا می‌کند. سپس `watchStatus`، `watchStats`، `pingConnected` و متدهای گروه مانند قبل کار می‌کنند. متد `getActiveConnection` مشخصات اتصالِ در حال اجرا را برمی‌گرداند: هسته، حالت، سرورها، پورت‌های محلی و زمان شروع. برنامه لازم نیست آن‌ها را ذخیره کند.
 
 ```dart
 await box.initialize();
-if (await box.getStatus() == VpnStatus.started) {
-  print('Still connected');
+final active = await box.getActiveConnection();
+if (active != null) {
+  print('Still connected: ${active.name}, since ${active.startedAt}');
 }
 ```
 
@@ -962,7 +963,7 @@ await box.setConfigOptions(
 | `proxyUsername`، `proxyPassword` | خالی | هر دو | نام کاربری و رمز پورت‌ها |
 | `systemProxy` | `true` | هر دو | دسکتاپ، حالت پراکسی: تنظیم پراکسی سیستم‌عامل در طول اتصال. با `proxyUsername` قابل ترکیب نیست |
 
-مقدار 0 برای هر اتصال یک پورت آزاد انتخاب می‌کند.
+مقدار 0 برای هر اتصال یک پورت آزاد انتخاب می‌کند. شمارهٔ انتخاب‌شده را از `getActiveConnection` بخوانید.
 
 وقتی `allowLan` را روشن می‌کنید، نام کاربری و رمز عبور هم تعیین کنید. در غیر این صورت هر کسی در شبکه می‌تواند از اتصال استفاده کند.
 

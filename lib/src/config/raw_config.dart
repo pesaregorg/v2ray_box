@@ -14,17 +14,6 @@ typedef PreparedConfig = ({
   StatsSpec stats,
 });
 
-/// Guesses which core [json] was written for; null when nothing tells.
-CoreEngine? detectEngine(Map<String, dynamic> json) {
-  final nodes = [
-    for (final key in ['outbounds', 'inbounds', 'endpoints'])
-      ...?(json[key] as List?)?.whereType<Map<Object?, Object?>>(),
-  ];
-  if (nodes.any((n) => n['protocol'] is String)) return CoreEngine.xray;
-  if (nodes.any((n) => n['type'] is String)) return CoreEngine.singbox;
-  return null;
-}
-
 /// Parses a configuration written by hand. Throws [V2rayBoxException].
 Map<String, dynamic> decodeConfig(String text) {
   try {

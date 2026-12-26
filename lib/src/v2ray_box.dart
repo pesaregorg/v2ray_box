@@ -12,6 +12,7 @@ import 'config/raw_config.dart';
 import 'geo/geo_assets.dart';
 import 'groups/clash_api.dart';
 import 'groups/outbound_group.dart';
+import 'models/active_connection.dart';
 import 'models/android_options.dart';
 import 'models/app_info.dart';
 import 'models/core_engine.dart';
@@ -301,7 +302,7 @@ class V2rayBox {
     await _spec(
       engine:
           engine ??
-          detectEngine(decodeConfig(configJson)) ??
+          CoreEngine.ofConfig(decodeConfig(configJson)) ??
           await getCoreEngine(),
       name: name,
       rawConfig: configJson,
@@ -358,6 +359,7 @@ class V2rayBox {
           random.nextInt(256).toRadixString(16).padLeft(2, '0'),
       ].join(),
       dataDirectory: await _platform.getDataDirectory(),
+      startedAt: DateTime.now(),
     );
   }
 
@@ -374,18 +376,25 @@ class V2rayBox {
       );
     }
     final mode = await getPerAppProxyMode();
-    await _platform.start(
-      buildStartRequest(
-        spec,
-        perApp: PerAppSpec(
-          mode: mode,
-          packages: mode == PerAppProxyMode.off
-              ? const []
-              : await getPerAppProxyList(mode),
-        ),
+    final request = buildStartRequest(
+      spec,
+      perApp: PerAppSpec(
+        mode: mode,
+        packages: mode == PerAppProxyMode.off
+            ? const []
+            : await getPerAppProxyList(mode),
       ),
     );
+    // Set first: the status can change before the platform call returns, and
+    // whoever hears of it must find this connection, not the one before.
+    final previous = _connection;
     _connection = spec;
+    try {
+      await _platform.start(request);
+    } on Object {
+      _connection = previous;
+      rethrow;
+    }
   }
 
   /// Refuses what the selected core cannot run, naming what can.
@@ -421,6 +430,27 @@ class V2rayBox {
 
   /// Ends the connection.
   Future<void> disconnect() => _platform.stop();
+
+  /// The running connection: its core, mode, servers and local ports, with the
+  /// number that was chosen for a port set to 0. Null when nothing is
+  /// connected. After an app start it describes the connection that
+  /// [initialize] picked up, so an app need not remember it.
+  Future<ActiveConnection?> getActiveConnection() async {
+    final connection = _connection;
+    if (connection == null ||
+        await _platform.getStatus() == VpnStatus.stopped) {
+      return null;
+    }
+    return ActiveConnection(
+      engine: connection.engine,
+      mode: connection.mode,
+      name: connection.name,
+      profiles: connection.profiles,
+      group: connection.group,
+      localProxy: buildStartRequest(connection).localProxy,
+      startedAt: connection.startedAt,
+    );
+  }
 
   /// Connects again to the same servers with the current options.
   Future<void> restart() async {
@@ -645,7 +675,7 @@ class V2rayBox {
       return e.message!;
     }
     return _platform.validateConfig(
-      engine ?? detectEngine(json) ?? await getCoreEngine(),
+      engine ?? CoreEngine.ofConfig(json) ?? await getCoreEngine(),
       configJson,
     );
   }

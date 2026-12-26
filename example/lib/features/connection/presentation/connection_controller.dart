@@ -28,13 +28,8 @@ Stream<VpnAlert> vpnAlerts(Ref ref) async* {
 class ConnectionController extends _$ConnectionController {
   @override
   ConnectionInfo build() {
-    // The first event is the state the app was opened in, not a change.
-    var first = true;
     ref.listen(vpnStatusProvider, (_, next) {
-      if (next.value case final status?) {
-        _onStatus(status, live: !first);
-        first = false;
-      }
+      if (next.value case final status?) _onStatus(status);
     });
     ref.listen(
       settingsControllerProvider.select((s) {
@@ -58,11 +53,21 @@ class ConnectionController extends _$ConnectionController {
     return const ConnectionInfo();
   }
 
-  void _onStatus(VpnStatus status, {required bool live}) {
+  void _onStatus(VpnStatus status) {
     if (status == state.status) return;
+    state = ConnectionInfo(status: status);
+    if (status == VpnStatus.started) unawaited(_readActive());
+  }
+
+  /// The package remembers what it runs, so the app need not: this also
+  /// works for a connection that was up before the app opened.
+  Future<void> _readActive() async {
+    final active = await ref.read(connectionRepositoryProvider).active();
+    if (!ref.mounted || state.status != VpnStatus.started) return;
     state = ConnectionInfo(
-      status: status,
-      since: status == VpnStatus.started && live ? DateTime.now() : null,
+      status: state.status,
+      active: active,
+      needsReconnect: state.needsReconnect,
     );
   }
 

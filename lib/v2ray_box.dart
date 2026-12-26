@@ -6,6 +6,7 @@ export 'src/config/outbound_group_type.dart';
 export 'src/config/routing_options.dart';
 export 'src/geo/geo_assets.dart';
 export 'src/groups/outbound_group.dart';
+export 'src/models/active_connection.dart';
 export 'src/models/android_options.dart';
 export 'src/models/app_info.dart';
 export 'src/models/core_engine.dart';

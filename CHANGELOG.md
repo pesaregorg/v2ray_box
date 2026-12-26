@@ -60,7 +60,8 @@ The [migration section](https://github.com/pesaregorg/v2ray_box/blob/main/doc/gu
 * `getOutboundGroups`, `selectOutbound` and `urlTestGroup` for running sing-box groups.
 * Chains of servers with `detour`.
 * Connecting during a connection replaces it.
-* A running connection is found again after an app restart.
+* A running connection is found again after an app restart. `getActiveConnection` returns its core, mode, servers, local ports and start time.
+* `CoreEngine.ofConfig` tells which core a complete configuration is written for.
 
 **New: options**
 

@@ -764,12 +764,13 @@ await box.disconnect();
 
 ### 应用关闭之后
 
-在 Android 和 iOS 上，应用关闭后连接会继续运行。下次启动应用后，`initialize` 会重新找到该连接，此后 `watchStatus`、`watchStats`、`pingConnected` 以及服务器组相关方法都照常工作。
+在 Android 和 iOS 上，应用关闭后连接会继续运行。下次启动应用后，`initialize` 会重新找到该连接，此后 `watchStatus`、`watchStats`、`pingConnected` 以及服务器组相关方法都照常工作。`getActiveConnection` 返回正在运行的连接的信息：核心、模式、服务器、本地端口和启动时间，应用无需自行保存。
 
 ```dart
 await box.initialize();
-if (await box.getStatus() == VpnStatus.started) {
-  print('Still connected');
+final active = await box.getActiveConnection();
+if (active != null) {
+  print('Still connected: ${active.name}, since ${active.startedAt}');
 }
 ```
 
@@ -962,7 +963,7 @@ await box.setConfigOptions(
 | `proxyUsername`、`proxyPassword` | 空 | 两者 | 端口的登录信息 |
 | `systemProxy` | `true` | 两者 | 桌面端，代理模式：连接期间设置操作系统的代理。不能与 `proxyUsername` 同时使用 |
 
-值为 0 时，每次连接都会选择一个空闲端口。
+值为 0 时，每次连接都会选择一个空闲端口。所选端口号可通过 `getActiveConnection` 读取。
 
 启用 `allowLan` 时，请同时设置用户名和密码。否则网络中的任何人都可以使用该连接。
 

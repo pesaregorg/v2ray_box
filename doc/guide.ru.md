@@ -952,11 +952,14 @@ await box.disconnect();
 На Android и iOS подключение продолжает работать, когда приложение закрыто.
 После следующего запуска `initialize` снова находит его. Затем `watchStatus`,
 `watchStats`, `pingConnected` и методы групп работают как раньше.
+`getActiveConnection` возвращает сведения о работающем подключении: ядро, режим,
+серверы, локальные порты и время запуска. Приложению не нужно сохранять их.
 
 ```dart
 await box.initialize();
-if (await box.getStatus() == VpnStatus.started) {
-  print('Still connected');
+final active = await box.getActiveConnection();
+if (active != null) {
+  print('Still connected: ${active.name}, since ${active.startedAt}');
 }
 ```
 
@@ -1191,7 +1194,8 @@ await box.setConfigOptions(
 | `proxyUsername`, `proxyPassword` | пусто | оба | Учетные данные для портов |
 | `systemProxy` | `true` | оба | Настольные платформы, режим прокси: задавать прокси операционной системы на время подключения. Нельзя сочетать с `proxyUsername` |
 
-Значение 0 выбирает свободный порт для каждого подключения.
+Значение 0 выбирает свободный порт для каждого подключения. Выбранный номер
+возвращает `getActiveConnection`.
 
 Включая `allowLan`, задайте также имя пользователя и пароль. Иначе подключением
 сможет пользоваться любой в этой сети.

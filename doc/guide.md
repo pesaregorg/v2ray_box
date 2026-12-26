@@ -940,12 +940,15 @@ there was no connection yet.
 
 On Android and iOS, a connection continues when the app is closed. After the next start,
 `initialize` finds it again. Then `watchStatus`, `watchStats`,
-`pingConnected` and the group methods work as before.
+`pingConnected` and the group methods work as before. `getActiveConnection`
+returns what is running: the core, the mode, the servers, the local ports and the
+start time. The app does not need to save them.
 
 ```dart
 await box.initialize();
-if (await box.getStatus() == VpnStatus.started) {
-  print('Still connected');
+final active = await box.getActiveConnection();
+if (active != null) {
+  print('Still connected: ${active.name}, since ${active.startedAt}');
 }
 ```
 
@@ -1172,7 +1175,8 @@ This setting has not been tested in a network with IPv6 either.
 | `proxyUsername`, `proxyPassword` | empty | both | Login for the ports |
 | `systemProxy` | `true` | both | Desktop, proxy mode: set the proxy of the operating system during a connection. Cannot be combined with `proxyUsername` |
 
-The value 0 selects a free port for each connection.
+The value 0 selects a free port for each connection. Read the chosen number from
+`getActiveConnection`.
 
 When you set `allowLan`, set a user name and a password as well. Otherwise
 everybody in the network can use the connection.

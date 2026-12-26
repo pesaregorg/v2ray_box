@@ -28,6 +28,7 @@ class ConnectionSpec {
     this.statsPort = 9090,
     this.secret = '',
     this.dataDirectory = '',
+    this.startedAt,
   });
 
   /// The core that runs the connection.
@@ -68,6 +69,9 @@ class ConnectionSpec {
 
   /// Directory of the geo files; empty leaves it to the core.
   final String dataDirectory;
+
+  /// When the app asked for this connection.
+  final DateTime? startedAt;
 
   /// Whether a tunnel is created.
   bool get isVpn => mode == VpnMode.vpn;
@@ -117,6 +121,10 @@ class ConnectionSpec {
     statsPort: json['statsPort'] as int? ?? 0,
     secret: json['secret'] as String? ?? '',
     dataDirectory: json['dataDirectory'] as String? ?? '',
+    startedAt: switch (json['startedAt']) {
+      final int micros => DateTime.fromMicrosecondsSinceEpoch(micros),
+      _ => null,
+    },
   );
 
   /// JSON form, stored as the session text.
@@ -134,5 +142,6 @@ class ConnectionSpec {
     'statsPort': statsPort,
     'secret': secret,
     'dataDirectory': dataDirectory,
+    'startedAt': ?startedAt?.microsecondsSinceEpoch,
   });
 }

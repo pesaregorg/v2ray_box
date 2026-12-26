@@ -21,6 +21,11 @@ abstract interface class ConnectionRepository {
 
   Future<void> disconnect();
 
+  /// What is running: its servers, its local ports and when it was started.
+  /// Also for a connection that was up before the app opened. Null when
+  /// nothing is connected.
+  Future<ActiveConnection?> active();
+
   /// Delay through the connection in milliseconds, or [failedDelay].
   Future<int> measureDelay();
 

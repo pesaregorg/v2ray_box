@@ -30,6 +30,7 @@ Without the cores the app opens and tells you which one is missing. The
 | Connect: link, group, chain, JSON | `connectProfile`, `connectProfiles`, `connectWithJson` | `connection/data/box_connection_repository.dart` |
 | Status, speed, alerts | `watchStatus`, `watchStats`, `watchAlerts` | `connection/presentation/connection_controller.dart` |
 | sing-box groups | `getOutboundGroups`, `selectOutbound`, `urlTestGroup` | same, `GroupsController` |
+| What is running after an app start, chosen ports | `getActiveConnection` | same, `ConnectionController` |
 | Add from text | `ProxyProfile.parseAll` | `profiles/domain/import_content.dart` |
 | Subscriptions | `fetchSubscription` | `profiles/presentation/profiles_controller.dart` |
 | Delay tests with live results | `pingProfiles`, `watchPingResults` | `profiles/data/box_profiles_repository.dart` |

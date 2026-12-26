@@ -4,15 +4,18 @@ import '../../../core/v2ray_box_types.dart';
 class ConnectionInfo {
   const ConnectionInfo({
     this.status = VpnStatus.stopped,
-    this.since,
+    this.active,
     this.needsReconnect = false,
   });
 
   final VpnStatus status;
 
-  /// When the connection came up. Null when it was already up as the app
-  /// started, because the package does not report the time.
-  final DateTime? since;
+  /// What the package says is running. It arrives a moment after [status],
+  /// also for a connection that was already up as the app started.
+  final ActiveConnection? active;
+
+  /// When the connection was asked for.
+  DateTime? get since => active?.startedAt;
 
   /// Settings changed after the connection started.
   final bool needsReconnect;
@@ -27,7 +30,7 @@ class ConnectionInfo {
       status == VpnStatus.starting || status == VpnStatus.stopping;
 
   ConnectionInfo changed() =>
-      ConnectionInfo(status: status, since: since, needsReconnect: true);
+      ConnectionInfo(status: status, active: active, needsReconnect: true);
 }
 
 /// Speed over the last minute with the latest sample.
