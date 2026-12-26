@@ -5,6 +5,7 @@ import '../../../../core/format.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/v2ray_box_types.dart';
 import '../../../../core/widgets/feedback.dart';
+import '../../../profiles/domain/saved_profile.dart';
 import '../../../profiles/presentation/profiles_controller.dart';
 import '../../../settings/domain/app_settings.dart';
 import '../../../settings/presentation/setting_names.dart';
@@ -92,7 +93,12 @@ class StatusPanel extends ConsumerWidget {
     final perApp =
         ref.watch(perAppControllerProvider).value ?? const PerAppSettings();
     final library = ref.watch(profilesControllerProvider).value;
-    final selected = library?.selected ?? const [];
+    final selected = library?.selected ?? const <SavedProfile>[];
+    // A complete configuration brings its own core.
+    final engine = switch (selected) {
+      [ConfigEntry(:final engine?)] => engine,
+      _ => settings.engine,
+    };
     final port = settings.options.socksPort;
     return [
       (
@@ -110,7 +116,7 @@ class StatusPanel extends ConsumerWidget {
           },
         },
       ),
-      (icon: Icons.memory_outlined, label: engineName(settings.engine)),
+      (icon: Icons.memory_outlined, label: engineName(engine)),
       (
         icon: Icons.dns_outlined,
         label: switch (selected.length) {

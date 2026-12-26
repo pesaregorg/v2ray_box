@@ -43,6 +43,8 @@ class PageTitle extends StatelessWidget {
     padding: const EdgeInsetsDirectional.only(top: 20, bottom: 12),
     child: Row(
       children: [
+        // As high as a button, so that every title sits at the same place.
+        const SizedBox(height: 48),
         Expanded(
           child: Semantics(
             header: true,

@@ -86,16 +86,16 @@ ThemeData buildTheme(Brightness brightness) {
           outlineVariant: Color(0xFFD9DFE6),
           inverseSurface: Color(0xFF252C34),
           onInverseSurface: Color(0xFFF1F3F6),
-          inversePrimary: Color(0xFFA6BCFF),
+          inversePrimary: Color(0xFF8AB4FF),
         )
       : const ColorScheme.dark(
-          primary: Color(0xFFA6BCFF),
-          onPrimary: Color(0xFF0C1F66),
-          primaryContainer: Color(0xFF263B85),
+          primary: Color(0xFF8AB4FF),
+          onPrimary: Color(0xFF082257),
+          primaryContainer: Color(0xFF1F3F8F),
           onPrimaryContainer: Color(0xFFDDE5FD),
           secondary: Color(0xFFB4BFCB),
           onSecondary: Color(0xFF1C232B),
-          secondaryContainer: Color(0xFF263B85),
+          secondaryContainer: Color(0xFF1F3F8F),
           onSecondaryContainer: Color(0xFFDDE5FD),
           error: Color(0xFFFF9A92),
           onError: Color(0xFF5C0F0A),
@@ -274,6 +274,15 @@ ThemeData buildTheme(Brightness brightness) {
       position: PopupMenuPosition.under,
       color: scheme.surfaceContainerHigh,
       shape: const RoundedRectangleBorder(borderRadius: Corners.field),
+    ),
+    menuTheme: MenuThemeData(
+      style: MenuStyle(
+        backgroundColor: WidgetStatePropertyAll(scheme.surfaceContainerHigh),
+        surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
+        shape: const WidgetStatePropertyAll(
+          RoundedRectangleBorder(borderRadius: Corners.field),
+        ),
+      ),
     ),
     navigationBarTheme: NavigationBarThemeData(
       backgroundColor: scheme.surfaceContainerLow,

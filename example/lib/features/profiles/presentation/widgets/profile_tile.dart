@@ -71,7 +71,7 @@ class ProfileTile extends ConsumerWidget {
                   ),
                   _ => Icon(
                     chosen ? Icons.check_circle : Icons.circle_outlined,
-                    color: chosen ? scheme.primary : scheme.outlineVariant,
+                    color: chosen ? scheme.primary : scheme.outline,
                     semanticLabel: chosen ? 'Selected' : null,
                   ),
                 },

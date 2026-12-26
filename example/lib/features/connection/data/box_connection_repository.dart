@@ -23,6 +23,16 @@ class BoxConnectionRepository implements ConnectionRepository {
     List<SavedProfile> entries,
     OutboundGroupType group,
   ) async {
+    // The plugin refuses this too, but its message is for developers.
+    if (_box.configOptions.routing.needsGeoData &&
+        entries.first is ServerEntry &&
+        await _box.getCoreEngine() == CoreEngine.xray &&
+        !await _box.geoAssets.isInstalled()) {
+      throw const FormatException(
+        'Your routing rules need region data. Download it under Settings, '
+        'Routing.',
+      );
+    }
     if (await _box.getServiceMode() == VpnMode.vpn &&
         !await _box.requestVpnPermission()) {
       throw const V2rayBoxException(V2rayBoxErrorCode.permissionDenied);

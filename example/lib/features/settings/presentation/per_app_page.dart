@@ -84,10 +84,14 @@ class _PerAppPageState extends ConsumerState<PerAppPage> {
                       PerAppProxyMode.off => 'Every app uses the tunnel.',
                       PerAppProxyMode.include when chosen.isEmpty =>
                         'Nothing is chosen, so every app uses the tunnel.',
+                      PerAppProxyMode.include when chosen.length == 1 =>
+                        'Only one app uses the tunnel.',
                       PerAppProxyMode.include =>
-                        'Only the ${chosen.length} chosen use the tunnel.',
+                        'Only ${chosen.length} apps use the tunnel.',
+                      PerAppProxyMode.exclude when chosen.length == 1 =>
+                        'One app goes around the tunnel.',
                       PerAppProxyMode.exclude =>
-                        '${chosen.length} chosen go around the tunnel.',
+                        '${chosen.length} apps go around the tunnel.',
                     },
                     style: theme.textTheme.bodyMedium!.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,

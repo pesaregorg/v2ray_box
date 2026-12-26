@@ -27,6 +27,7 @@ class _LogsPageState extends ConsumerState<LogsPage> {
       for (final line in log.value ?? const <LogLine>[])
         if (line.level.index >= _least.index) line,
     ];
+    final hidden = lines.isEmpty && (log.value?.isNotEmpty ?? false);
     return Scaffold(
       appBar: AppBar(
         title: const Text('Log'),
@@ -77,9 +78,13 @@ class _LogsPageState extends ConsumerState<LogsPage> {
                       icon: Icons.notes_outlined,
                       title: log.hasError
                           ? 'The log is not available'
+                          : hidden
+                          ? 'Nothing at this level'
                           : 'Nothing here',
                       text: log.hasError
                           ? describeError(log.error!)
+                          : hidden
+                          ? 'The log has other lines.'
                           : 'Lines appear while the core runs. Settings, '
                                 'Core log decides how much it writes.',
                     )
