@@ -4,6 +4,8 @@
 /// embedded in the app by the `V2rayBoxEngine` key of their `Info.plist`, and
 /// the App Group by the `V2rayBoxAppGroup` key of the app's `Info.plist`.
 class IosOptions {
+  /// Creates iOS options; with none set, everything is found from the app
+  /// bundle.
   const IosOptions({
     this.appGroup,
     this.xrayTunnelBundleId,
@@ -42,6 +44,7 @@ class IosOptions {
   /// the next start.
   final bool onDemand;
 
+  /// The method-channel form of these options.
   Map<String, Object?> toMap() => {
     'appGroup': appGroup,
     'xrayTunnelBundleId': xrayTunnelBundleId,

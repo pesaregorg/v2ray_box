@@ -344,13 +344,20 @@ must not need any geo file: LAN bypass uses literal CIDR lists.
 
 ### 6.2 iOS (`ios/`)
 
-- libXray's README says one Go runtime per process, while 1.x linked Libbox
-  and LibXray into one extension. First step on iOS: try to link both pinned
-  frameworks into one extension target. If that links and is sound, one
-  extension serves both engines. If not, dual-core apps get two packet
-  tunnel extension targets and the plugin picks the provider bundle
-  identifier by engine. `IosOptions` (with `Info.plist` fallbacks) covers
-  both outcomes; single-core apps always have one extension.
+- One packet tunnel extension per engine. Linking Libbox and LibXray into one
+  binary was tried: it links with duplicate cgo symbols and dies at run time
+  (`cgo callback before cgo call`), as libXray's README warns. A dual-core app
+  has two extension targets, a single-core app one; the plugin picks the
+  provider by engine (`V2rayBoxEngine` in the extension's `Info.plist`, or
+  `IosOptions`).
+- As built: `start` writes the request to the App Group and the extension
+  always reads it from there, so on-demand and Settings-app starts take the
+  same path. `IosOptions.onDemand` and `killSwitch` (`includeAllNetworks`).
+  With Xray, IPv6 is always routed into the tunnel so that it cannot leak; the
+  builder blocks `::/0` when IPv6 is off. With sing-box the `tun` inbound, not
+  `TunSpec`, decides addresses and routes; the builder excludes the LAN ranges
+  there. Details, app setup steps and the device test plan:
+  `doc/dev/handoff-ios.md`. Nothing that needs a real tunnel has run yet.
 - sing-box: Libbox 1.14 (`Setup` → `NewCommandServer(handler, platform)` →
   `StartOrReloadService`); the old `NewService` / `BoxService` API is gone.
 - Xray: real TUN. Find the utun fd, set `xray.tun.fd`, apply
