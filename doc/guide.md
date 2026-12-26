@@ -86,27 +86,29 @@ combinations that your app uses before you release it.
 
 Meaning of the status column:
 
-- **Emulator**: ran end to end, with traffic that arrived at a server.
+- **Emulator**: ran end to end on an Android emulator, with traffic that
+  arrived at a server.
+- **Mac**: the same, on one Mac.
+- **Container**: the same, in a Linux container.
 - **Parts**: some parts ran, but never the whole path.
-- **Not run**: the code is written and compiles, but it has never run on a
-  device.
-- **In progress**: not finished in this version of the guide.
+- **Not run**: the code is written, but this combination has never run.
 
 | Platform | Mode | Core | Status | Detail |
 |---|---|---|---|---|
-| Android | VPN | Xray | Emulator | One emulator: API 37, arm64. Not run: a physical device, an older Android version, x86_64, IPv6 inside the tunnel |
+| Android | VPN | Xray | Emulator | One emulator: API 37, arm64, 18 end-to-end checks. Not run: a physical device, an older Android version, x86_64, IPv6 inside the tunnel |
 | Android | VPN | sing-box | Emulator | As above |
 | Android | Proxy | both | Emulator | As above |
-| iOS | VPN | Xray | Not run | The core code ran on the simulator, outside the extension. The tunnel extension has never run |
+| iOS | VPN | Xray | Not run | The core code ran on the simulator, outside the extension. The example app builds with both extensions, but no extension has ever run |
 | iOS | VPN | sing-box | Not run | As above |
 | iOS | Proxy | both | Not run | Proxy mode uses the same extension. Only the core code ran, on the simulator |
 | iOS | Delay test and validation in the app | sing-box | Parts | Ran on the simulator, not on a device |
-| macOS | Proxy | both | In progress | Generated configurations carried traffic with the real cores on macOS, started by tests |
-| macOS | VPN | both | In progress | |
-| Windows | Proxy, VPN | both | In progress | |
-| Linux | Proxy, VPN | both | In progress | |
+| macOS | Proxy | both | Mac | arm64. Also ran as a release build with the bundled official executables. The system proxy was set and restored. Not run: an Intel Mac, a Developer ID signature, notarization |
+| macOS | VPN | both | Not run | The tunnel needs an administrator password, and no test has given one |
+| Windows | Proxy, VPN | both | Not run | Only unit tests, with a simulated system |
+| Linux | Proxy | both | Container | arm64. The proxy settings of GNOME and KDE 6 were set and restored. Not run: x86_64, a real desktop session |
+| Linux | VPN | both | Container | arm64. Ran as root, with file capabilities, and with `sudo`. Not run: x86_64, the prompt of `pkexec`, a real systemd-resolved, a real desktop session |
 
-<!-- DESKTOP: replace the desktop rows and the "In progress" entry after the desktop hand-off. -->
+IPv6 inside the tunnel has not been tested on any platform.
 
 The generated configurations were checked separately. For every protocol in
 [section 9](#protocol-support), except where the table says otherwise, a client
@@ -123,22 +125,33 @@ Requirements: Flutter 3.38.0 or later and Dart 3.10.4 or later.
 flutter pub add v2ray_box
 ```
 
-The cores are not part of the package. Each platform section below explains how
-to add them. The build scripts are in the `scripts` folder of the package. The
-commands in this guide use a variable for the package folder:
+The cores are not part of the package. You add them with a tool of the package.
+Run it in the root folder of your app, once for each platform of your app:
 
 ```bash
-export V2RAY_BOX=~/.pub-cache/hosted/pub.dev/v2ray_box-2.0.0
+dart run v2ray_box:setup android # or ios, macos, windows, linux
 ```
 
-The path is different when you set `PUB_CACHE`, or when you use a Git or path
-dependency. In that case, look up the `rootUri` of `v2ray_box` in
-`.dart_tool/package_config.json`. A clone of the repository at the same version
-works as well.
+| Platform | What the tool does |
+|---|---|
+| `android`, `ios` | Builds the cores from source code |
+| `macos`, `windows`, `linux` | Downloads the official releases of the cores and changes the project so that the app contains them |
 
-The scripts are Bash scripts and were run on macOS. Run them from the root folder of
-your app, or pass `--project-root <path>`. Every script prints its options with
-`--help`.
+On every platform, `--core xray` or `--core sing-box` selects one core. Without
+it, you get both. `dart run v2ray_box:setup --help` prints all options.
+
+Run the tool again after every upgrade of the package. The files it creates are
+large and belong to one computer, so run it on every computer that builds the
+app, also on a build server.
+
+For Android and iOS, the tool runs Bash scripts. They were run on macOS only.
+Options after `--` are passed on to these scripts. Without `--core`, both scripts
+get them. An option that only one script knows therefore needs `--core`:
+
+```bash
+dart run v2ray_box:setup android -- --android-abis arm64-v8a
+dart run v2ray_box:setup android --core xray -- --libxray-ref v26.12.22
+```
 
 <a id="android-setup"></a>
 ## 4. Android setup
@@ -149,22 +162,23 @@ Minimum Android version: 7.0 (API 24).
    Android SDK with an NDK. Go downloads the exact toolchain version by itself.
 
    ```bash
-   bash "$V2RAY_BOX/scripts/android/build_android_libxray.sh"
-   bash "$V2RAY_BOX/scripts/android/build_android_libsingbox.sh"
+   dart run v2ray_box:setup android
    ```
 
-   | Script | Output |
+   | Core | Output |
    |---|---|
-   | `build_android_libxray.sh` | `android/app/libs/libxray.aar` |
-   | `build_android_libsingbox.sh` | `android/app/src/main/jniLibs/<abi>/libsingbox.so` |
+   | Xray | `android/app/libs/libxray.aar` |
+   | sing-box | `android/app/src/main/jniLibs/<abi>/libsingbox.so` |
 
-   | Option | Meaning | Default |
-   |---|---|---|
-   | `--android-abis <csv>` | Processor types to build | `arm64-v8a,x86_64` |
-   | `--android-api <level>` | Minimum API level | `24` |
-   | `--libxray-ref <ref>` | libXray tag, branch or commit | `v26.12.22` |
-   | `--singbox-ref <ref>` | sing-box tag, branch or commit | `v1.14.11` |
-   | `--tags <csv>` | sing-box build tags | the Android release tags of sing-box |
+   Options of the build scripts, after `--`:
+
+   | Option | Core | Meaning | Default |
+   |---|---|---|---|
+   | `--android-abis <csv>` | both | Processor types to build | `arm64-v8a,x86_64` |
+   | `--android-api <level>` | both | Minimum API level | `24` |
+   | `--libxray-ref <ref>` | Xray | libXray tag, branch or commit | `v26.12.22` |
+   | `--singbox-ref <ref>` | sing-box | sing-box tag, branch or commit | `v1.14.11` |
+   | `--tags <csv>` | sing-box | sing-box build tags | the Android release tags of sing-box |
 
    An app may ship one core only. With Xray alone, both modes work. With
    sing-box alone, only proxy mode works, because sing-box in VPN mode needs
@@ -252,27 +266,30 @@ A tunnel does not run in the iOS Simulator. You need a physical device and a
 paid Apple developer account. A free Apple ID cannot sign the Network Extension
 capability.
 
-1. **Build the cores.** You need Xcode, and Go 1.21 or later. Build one or both:
+1. **Build the cores.** You need Xcode, and Go 1.21 or later.
 
    ```bash
-   bash "$V2RAY_BOX/scripts/apple/build_ios_libxray.sh"
-   bash "$V2RAY_BOX/scripts/apple/build_ios_libsingbox.sh"
+   dart run v2ray_box:setup ios
    ```
 
-   The output is `ios/Frameworks/LibXray.xcframework` (about 116 MB on disk) and
+   For one core, add `--core xray` or `--core sing-box`. The output is
+   `ios/Frameworks/LibXray.xcframework` (about 116 MB on disk) and
    `ios/Frameworks/Libbox.xcframework` (about 382 MB on disk). Keep both out of
-   Git. The options `--libxray-ref` and `--singbox-ref` select another version.
-   The environment variable `CORE_GOPROXY` selects another Go module proxy.
+   Git. The script options `--libxray-ref` (Xray) and `--singbox-ref` (sing-box)
+   select another version. The environment variable `CORE_GOPROXY` selects
+   another Go module proxy.
 
-2. **Copy the extension sources into your app.** Name only the parts you need:
+2. **Check the extension sources.** The same command copied them into
+   `ios/XrayTunnel/` and `ios/SingboxTunnel/`. The app and the extension must
+   match, so copy the sources again after every upgrade of the package. The tool
+   does this every time it runs. To copy without building the cores:
 
    ```bash
-   bash "$V2RAY_BOX/scripts/apple/copy_ios_tunnel.sh" xray singbox
+   dart run v2ray_box:setup ios --sources-only
    ```
 
-   This creates `ios/XrayTunnel/` and `ios/SingboxTunnel/`. Run the command again after
-   every upgrade of the package, because the app and the extension must match.
-   An existing `Info.plist` or entitlements file is not overwritten.
+   Use the same `--core` option as in step 1. An existing `Info.plist` or
+   entitlements file is not overwritten.
 
 3. **Create the extension targets in Xcode.** Do this once per core. Select
    File > New > Target > Network Extension, then the provider type Packet Tunnel
@@ -343,8 +360,10 @@ Without this step, `ping` on iOS only measures the time to open a TCP
 connection, and `checkConfigJson` throws an error with the code `unsupported`.
 The step adds about 80 MB to the app.
 
-1. Run `copy_ios_tunnel.sh aux`. It creates `ios/Runner/V2rayBoxAux/`. Add its
-   files to the Runner target.
+1. Run `dart run v2ray_box:setup ios --sources-only --aux`, with the same
+   `--core` option as before. It creates `ios/Runner/V2rayBoxAux/`. Add the files
+   of this folder to the Runner target. This step needs `Libbox.xcframework`, also
+   in an app that uses Xray only.
 2. Link `Libbox.xcframework` to Runner with **Do Not Embed**, and give Runner
    the linker flags of the `SingboxTunnel` target.
 3. Register the core in `AppDelegate`, before the plugins are registered:
@@ -385,38 +404,133 @@ territories that require one.
 <a id="desktop-setup"></a>
 ## 6. Desktop setup: macOS, Windows, Linux
 
-<!-- DESKTOP: complete this section after the desktop hand-off: minimum OS
-versions, exact setup command, where the executables are placed and searched,
-code signing and the macOS sandbox, packages needed on Linux, wintun.dll. -->
-
-> The desktop part is not finished in this version of the guide. This section
-> describes the design. The setup steps follow.
-
 The three desktop platforms share one implementation in Dart. It runs the
 official `xray` and `sing-box` executables as child processes. No plugin code in
-C++ or Swift is involved.
+C++ or Swift is involved. What has run so far is in
+[section 2](#platform-status).
 
-`DesktopOptions` has two fields:
+<a id="desktop-cores"></a>
+### Adding the cores
+
+Run the tool for each desktop platform of your app, before `flutter build` or
+`flutter run`:
+
+```bash
+dart run v2ray_box:setup macos # or windows, linux
+```
+
+| Option | Meaning | Default |
+|---|---|---|
+| `--core xray` or `--core sing-box` | Add one core only | both |
+| `--arch x64`, `--arch arm64` or `--arch universal` | Processor type. `universal` exists for macOS only | macOS: `universal`; Windows and Linux: the type of this computer |
+| `--force` | Download again | off |
+
+The tool does two things:
+
+1. It downloads the official releases, checks their SHA-256 values, and puts the
+   files into `<platform>/cores`. Git ignores this folder.
+2. It changes the project of the app once, so that every build copies the cores
+   into the app. Commit this change.
+
+| Platform | Changed file | Where the cores are in the built app |
+|---|---|---|
+| macOS | `macos/Runner.xcodeproj/project.pbxproj` | `Contents/Helpers` |
+| Windows | `windows/CMakeLists.txt` | the folder `cores` next to the executable |
+| Linux | `linux/CMakeLists.txt` | the folder `cores` next to the executable |
+
+If `<platform>/cores` is missing, the app still builds, with a warning. A
+connection then fails with `core_missing`.
+
+### Options
+
+`DesktopOptions` has three fields:
 
 | Field | Meaning | Default |
 |---|---|---|
-| `coreDirectory` | Folder that holds the `xray` and `sing-box` executables | the default locations |
-| `dataDirectory` | Folder for settings, geo data and core caches | an application folder of the current user |
+| `coreDirectory` | Folder to search first for the `xray` and `sing-box` executables. A core that is not there is taken from the app | none |
+| `dataDirectory` | Folder for settings, geo data and core caches | a folder of the current user; see [section 20](#security) |
+| `elevationPrompt` | macOS: text of the password prompt in VPN mode | an English sentence with the name of the app |
+
+```dart
+await box.initialize(
+  desktop: const DesktopOptions(
+    elevationPrompt: 'Example VPN needs your password to start the tunnel.',
+  ),
+);
+```
 
 <a id="macos-setup"></a>
 ### macOS
 
-To be completed.
+- **Size.** The default is a universal app for Apple silicon and Intel. The cores
+  then have about 67 MB (Xray) and 151 MB (sing-box). `--arch arm64` halves this,
+  but the VPN then does not work on Intel Macs.
+- **Signing.** A build phase signs the cores with the identity of your app and
+  with the hardened runtime. You do not need to do anything. A Developer ID
+  signature and notarization have not been tested.
+- **App Sandbox.** New Flutter projects have the App Sandbox switched on. Inside
+  it, only proxy mode without the system proxy works, and VPN mode fails with
+  `unsupported`. For VPN mode and the system proxy, set
+  `com.apple.security.app-sandbox` to `false` in
+  `macos/Runner/DebugProfile.entitlements` and
+  `macos/Runner/Release.entitlements`. Such an app cannot be published in the Mac
+  App Store.
+- **Keeping the sandbox.** Add `com.apple.security.network.client` and
+  `com.apple.security.network.server` with the value `true` to both files. In the
+  app, select `VpnMode.proxy` and set `ConfigOptions.systemProxy` to `false`.
+- **No network extension.** The app needs no Network Extensions entitlement and
+  no packet tunnel target on macOS.
 
 <a id="windows-setup"></a>
 ### Windows
 
-To be completed.
+- The tool also adds `wintun.dll`, which VPN mode needs, and `libcronet.dll` of
+  sing-box. They are next to the cores.
+- VPN mode shows the User Account Control prompt.
+- Nothing has run on Windows yet. Test proxy mode, the system proxy and VPN mode
+  yourself before you release an app.
 
 <a id="linux-setup"></a>
 ### Linux
 
-To be completed.
+- **To run the tool**, you need `unzip`.
+- **The C library.** The official sing-box needs glibc. It does not run on Alpine
+  Linux.
+- **VPN mode** starts the core with `pkexec`, which asks for a password. It is in
+  the package `polkit`, or `policykit-1` on some systems.
+- **VPN mode without a prompt.** Give the cores the right to create a tunnel, for
+  example in the install script of your package:
+
+  ```bash
+  sudo setcap cap_net_admin,cap_net_raw+ep <app folder>/cores/xray
+  sudo setcap cap_net_admin,cap_net_raw+ep <app folder>/cores/sing-box
+  ```
+
+  Every user of the computer can then start these cores with this right. The
+  package reads the right with the program `getcap`. If `getcap` is not in the
+  `PATH` of your app, `pkexec` is used. With Xray, the system may still ask for
+  permission to change the DNS settings.
+- **Xray in VPN mode needs systemd-resolved** and its program `resolvectl`. Some
+  systems, such as Debian, do not install it by default. Without it, the start
+  fails with a message that names sing-box as the alternative. sing-box does not
+  need it.
+- **AppImage.** The files in a mounted AppImage can be read by its user only.
+  `pkexec` therefore probably cannot start the cores in it. This was not tested.
+  Prefer a deb, rpm or tar package.
+
+<a id="core-licences"></a>
+### Licences of the cores
+
+sing-box is licensed under GPL-3.0-or-later, and Xray-core under MPL-2.0. The MIT
+licence of this package does not change that. When you distribute an app with a
+core, on any platform, you must comply with the licence of that core. Check this
+before you publish, above all for sing-box: the GPL also has rules about the
+source code that you must offer.
+
+On desktop, the tool adds the licence files to the app, as `LICENSE-xray`,
+`LICENSE-sing-box` and, on Windows, `LICENSE-Wintun`. They are in
+`Contents/Resources` on macOS and in `cores` on Windows and Linux. On Android and
+iOS, add them yourself.
 
 <a id="initialisation"></a>
 ## 7. Initialisation
