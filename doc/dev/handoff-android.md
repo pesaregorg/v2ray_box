@@ -76,6 +76,10 @@ either main core, validation, every failure path, replacing a connection, stop
 during start, per-app include and exclude, a new Flutter engine on a running
 service, Wi-Fi to mobile, tile. A subset also ran on a minified release build.
 
+In a throwaway merge with `v2` (0fcdda0) the real `V2rayBox` facade was run on
+the emulator as well: `connect` with a VLESS link, `ping` while stopped and
+while connected, `pingConnected` and stats, for both cores in both modes.
+
 Checked by hand on the emulator: reconnect after boot, always-on VPN with and
 without lockdown, revoke from the system settings, both permission dialogs, the
 notification and its Stop action, deletion of real 1.x files, the 120 s limit
