@@ -165,9 +165,9 @@ List<String> interfaceAddresses(String? text) => [
 /// WireGuard's three reserved bytes, from `1,2,3` or base64.
 List<int>? reservedBytes(String? text) {
   if (text == null) return null;
-  final parts = splitList(text.replaceAll(RegExp(r'[\[\]]'), ''))
-      .map(int.tryParse)
-      .toList();
+  final parts = splitList(
+    text.replaceAll(RegExp(r'[\[\]]'), ''),
+  ).map(int.tryParse).toList();
   return parts.length == 3 && !parts.contains(null) ? parts.cast<int>() : null;
 }
 

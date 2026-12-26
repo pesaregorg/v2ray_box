@@ -150,7 +150,17 @@ Map<String, dynamic> xrayTunInbound(
       if (spec.isDesktop) ...{
         'gateway': [tunAddress4, if (v6) tunAddress6],
         'dns': tunDnsServers(o),
-        'autoSystemRoutingTable': ['0.0.0.0/0', if (v6) '::/0'],
+        // On Linux Xray adds these routes with metric 1, and a single
+        // default route would lose against an existing one with metric 0.
+        // Two halves are more specific and always win. On macOS Xray splits
+        // the route itself.
+        'autoSystemRoutingTable': spec.platform == TargetPlatform.linux
+            ? [
+                '0.0.0.0/1',
+                '128.0.0.0/1',
+                if (v6) ...['::/1', '8000::/1'],
+              ]
+            : ['0.0.0.0/0', if (v6) '::/0'],
         if (spec.platform == TargetPlatform.linux)
           'autoSystemDnsToGateway': true,
         if (spec.platform == TargetPlatform.windows)

@@ -260,8 +260,9 @@ Future<int> tcpPing(ProxyProfile profile, Duration timeout) async {
   }
   if (hop.address.isEmpty || hop.port == 0 || isUdpOnly(hop)) return -1;
   try {
-    final addresses = await InternetAddress.lookup(hop.address)
-        .timeout(timeout);
+    final addresses = await InternetAddress.lookup(
+      hop.address,
+    ).timeout(timeout);
     final watch = Stopwatch()..start();
     final socket = await Socket.connect(
       addresses.first,

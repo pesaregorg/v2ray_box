@@ -7,7 +7,6 @@
 @Timeout(Duration(minutes: 3))
 library;
 
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -144,33 +143,15 @@ void main() {
       expect(result.exitCode, 0, reason: '${result.stderr}');
     }
 
-    setUp(() => setMetric(100));
-
-    // The generated configuration routes 0.0.0.0/0, for which Xray adds a
-    // route with metric 1. That loses against a default route with metric 0,
-    // and then nothing enters the tunnel. Two halves always win.
-    test('xray, default route without a metric, split routes', () async {
-      await setMetric(0);
-      final config =
-          jsonDecode(
-                box.buildConfig(
-                  [ProxyProfile.parse(link)],
-                  engine: CoreEngine.xray,
-                  options: box.configOptions.copyWith(
-                    socksPort: await freePort(),
-                    httpPort: await freePort(),
-                  ),
-                ),
-              )
-              as Map<String, dynamic>;
-      final tun = (config['inbounds'] as List).firstWhere(
-        (inbound) => (inbound as Map)['tag'] == 'tun-in',
-      );
-      (tun as Map)['settings']['autoSystemRoutingTable'] = [
-        '0.0.0.0/1',
-        '128.0.0.0/1',
-      ];
-      await box.connectWithJson(jsonEncode(config), engine: CoreEngine.xray);
+    // Xray adds its routes with metric 1. A single 0.0.0.0/0 would lose
+    // against a default route with metric 0, which is what a container has
+    // and what the other tests here run with, so the builder writes two
+    // halves. They have to work beside a route with a metric as well.
+    test('xray, default route with a metric', () async {
+      await setMetric(100);
+      addTearDown(() => setMetric(0));
+      await box.setCoreEngine(CoreEngine.xray);
+      await box.connect(link);
       await connected();
       expect(await fetch('http://198.51.100.7/'), TestSite.body);
       expect(await fetch('http://${TestSite.host}/'), TestSite.body);
