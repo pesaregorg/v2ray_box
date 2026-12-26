@@ -464,7 +464,7 @@ await box.initialize(
 
 - **Size.** The default is a universal app for Apple silicon and Intel. The cores
   then have about 67 MB (Xray) and 151 MB (sing-box). `--arch arm64` halves this,
-  but the VPN then does not work on Intel Macs.
+  but the cores then do not run on Intel Macs.
 - **Signing.** A build phase signs the cores with the identity of your app and
   with the hardened runtime. You do not need to do anything. A Developer ID
   signature and notarization have not been tested.
@@ -1477,8 +1477,10 @@ Remember that none of this has run on a device yet; see
 
 ### Desktop
 
-See [section 2](#platform-status) for what has run. On Windows, nothing in this
-list has been tested.
+Not everything in this list has been tested. Nothing has run on Windows. On
+macOS, VPN mode with its password dialog and the DNS change has never run. On
+Linux, the prompt of `pkexec` has never been shown. See
+[section 2](#platform-status).
 
 - **The connection ends with the app.** A core never outlives the app, also when
   the app crashes or is killed.
@@ -1652,8 +1654,11 @@ A delay test with Xray is running. Try again when it has finished.
 
 **`core_missing` on desktop.**
 Run `dart run v2ray_box:setup` for the platform and build the app again. The build
-prints a warning when the cores are missing. The official sing-box does not start
-on Linux systems without glibc, such as Alpine.
+prints a warning when the cores are missing.
+
+**`getCoreInfo` says that a core is not available, although it is in the app.**
+The core cannot run on this computer. Check the processor type (`--arch`). On
+Linux systems without glibc, such as Alpine, the official sing-box does not run.
 
 **VPN mode throws `unsupported` on macOS.**
 The App Sandbox is on. Use proxy mode, or switch the sandbox off; see
