@@ -1160,6 +1160,8 @@ await box.setConfigOptions(
 );
 ```
 
+This setting has not been tested in a network with IPv6 either.
+
 ### Local ports and sharing
 
 | Option | Default | Cores | Meaning |
@@ -1542,16 +1544,18 @@ app:
 other users cannot read, because the package relies on the folder there.
 
 - The last connection is stored so that a start without your app works: after
-  boot, from the tile, with always-on VPN, on demand, or from the Settings app.
+  boot, from the tile, with always-on VPN, on demand, or from the Settings app. On
+  desktop, `restart` needs it after a new start of the app.
 - The settings contain no servers. They do contain `ConfigOptions`, including
   `proxyPassword`.
 - On iOS, sing-box keeps its own copy of the configuration in the same folder of
   the App Group.
 - On Android, configurations reach the core through memory and are not written
   to a file for it.
-- On desktop, the same is true, with one exception: when the core starts with
-  administrator rights, the configuration is written to a private file in the
-  folder `run` of the data folder. The file is deleted as soon as the core runs.
+- On desktop, the same is true, with one exception: when the core starts through
+  the administrator prompt of VPN mode, the configuration is written to a private
+  file in the folder `run` of the data folder. The file is deleted as soon as the
+  core runs.
 - On desktop, the data folder is not excluded from backups.
 
 ### Issue #7 in version 1.x
