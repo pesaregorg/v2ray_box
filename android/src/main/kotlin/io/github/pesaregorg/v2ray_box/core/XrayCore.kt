@@ -11,6 +11,7 @@ import io.github.pesaregorg.v2ray_box.CoreException
 import io.github.pesaregorg.v2ray_box.TAG
 import io.github.pesaregorg.v2ray_box.data.Logs
 import io.github.pesaregorg.v2ray_box.reason
+import org.json.JSONException
 import org.json.JSONObject
 import java.io.FileInputStream
 import java.lang.reflect.InvocationTargetException
@@ -142,7 +143,11 @@ internal object XrayCore {
     }
 
     private fun withTunFd(config: String, fd: Int): String {
-        val json = JSONObject(config)
+        val json = try {
+            JSONObject(config)
+        } catch (_: JSONException) {
+            throw CoreException(Code.INVALID_CONFIG, "The Xray config is not a JSON object")
+        }
         val env = json.optJSONObject("env") ?: JSONObject().also { json.put("env", it) }
         env.put("xray.tun.fd", fd.toString())
         return json.toString()

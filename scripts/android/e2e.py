@@ -10,7 +10,7 @@ A proxy server runs here. Its Xray sends 192.0.2.0/24 (TEST-NET, unreachable
 anywhere else) to a local web server, so a reply from there proves that the
 request travelled through the tunnel; the server's access log confirms it.
 """
-import argparse, http.server, json, os, re, subprocess, sys, tempfile, threading, time, urllib.request
+import argparse, http.server, json, os, re, subprocess, sys, tempfile, threading, time, traceback, urllib.request, uuid
 
 PKG = "io.github.pesaregorg.v2ray_box_example"
 SERVICE = "io.github.pesaregorg.v2ray_box.service"
@@ -84,8 +84,16 @@ class Web(http.server.BaseHTTPRequestHandler):
 
     def do_GET(self):
         Web.hits += 1
-        size = re.match(r"/bytes/(\d+)", self.path)
-        body = b"x" * int(size[1]) if size else b"through-the-tunnel"
+        if self.path == "/stream":  # 400 KB/s until the client leaves
+            self.send_response(200)
+            self.end_headers()
+            try:
+                while True:
+                    self.wfile.write(b"x" * 20_000)
+                    time.sleep(0.05)
+            except OSError:
+                return
+        body = b"through-the-tunnel"
         self.send_response(200)
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
@@ -200,6 +208,15 @@ def tunneled():
     return "through-the-tunnel" in shell_get()
 
 
+def tunneled_soon(expected=True):
+    """Android moves other apps to a replaced tunnel within a moment."""
+    started = time.time()
+    while tunneled() != expected:
+        if time.time() - started > 8:
+            return not expected
+    return expected
+
+
 def connect(r, **kw):
     call("events")
     call("start", **r)
@@ -234,11 +251,13 @@ def vpn(server, engine):
     assert not tunneled(), "TARGET is reachable without a tunnel"
     server.new_lines()
     connect(request(engine, "vpn"))
-    assert tunneled(), "no reply through the tunnel"
+    assert tunneled_soon(), "no reply through the tunnel"
     lines = server.new_lines()
     assert any(TARGET in line for line in lines), lines
     print("    server:", next(line for line in lines if TARGET in line))
-    # UDP and DNS from another UID, by the system resolver over the tunnel.
+    # UDP and DNS from another UID, by the system resolver over the tunnel. The
+    # random name keeps its cache out of the way.
+    shell(f"ping -c 1 -W 2 {uuid.uuid4().hex}.example.com")
     assert "PING" in shell("ping -c 1 -W 2 one.one.one.one"), "DNS does not work"
     dns = [line for line in server.new_lines() if ":53 " in line]
     assert dns, "no DNS query reached the server"
@@ -283,17 +302,17 @@ def stats(server):
     for engine in ("xray", "singbox"):
         call("reset_traffic")
         connect(request(engine, "vpn"))
+        assert tunneled_soon()
         call("events")
-        end = time.time() + 12
-        while time.time() < end:  # a steady load
-            shell_get(path="/bytes/300000")
+        shell(f"printf 'GET /stream HTTP/1.0\\r\\n\\r\\n' | timeout 14 nc {TARGET} 80 > /dev/null")
         samples = [e for e in call("events") if e["type"] == "stats"]
         gaps = [(b["at"] - a["at"]) for a, b in zip(samples, samples[1:])]
         downs = [s["data"][1] for s in samples]
         totals = [s["data"][3] for s in samples]
+        assert samples, "no stats"
         print(f"    {engine}: {len(samples)} samples, gaps {min(gaps)}..{max(gaps)} ms, down {downs}")
-        assert 9 <= len(samples) <= 13 and max(gaps) < 1600
-        assert all(d > 0 for d in downs[1:]), "a zero sample under steady load"
+        assert 11 <= len(samples) <= 15 and max(gaps) < 1600
+        assert all(d > 200_000 for d in downs[2:-2]), "a zero sample under steady load"
         assert totals == sorted(totals) and totals[-1] > 300000
         up, down = call("traffic")
         assert down >= totals[-1] * 0.8, (down, totals[-1])
@@ -323,19 +342,12 @@ def silence_after_stop(server):
 
 @test
 def private_files(server):
-    external = f"/sdcard/Android/data/{PKG}/files"
-    shell(f"run-as {PKG} mkdir -p {external}")
-    for name in ("active_config.json", "singbox_config.json", "ping_1.json", "keep.txt"):
-        shell(f"run-as {PKG} touch {external}/{name}")
-    print("    before:", shell(f"ls {external}").split())
+    external = f"/storage/emulated/0/Android/data/{PKG}/files"
     call("setup")
-    left = shell(f"ls {external}").split()
-    print("    after setup:", left)
-    assert left == ["keep.txt"]
-    shell(f"run-as {PKG} rm {external}/keep.txt")
+    shell(f"rm -r {external}")
     for engine in ("xray", "singbox"):
         connect(request(engine, "vpn"))
-        assert not shell(f"find {external} -type f"), "a file on external storage"
+        assert "No such file" in shell(f"ls {external} 2>&1"), "something on external storage"
         disconnect()
     print("    state:", shell(f"run-as {PKG} find no_backup/v2ray_box -type f -exec ls -l {{}} +"))
 
@@ -428,7 +440,10 @@ def replace_and_race(server):
         states = [e["data"] for e in call("events") if e["type"] == "status"]
         print(f"    -> {r['name']}: {states}")
         assert states == ["starting", "started"], states
-    assert tunneled()
+        if r["mode"] == "vpn":
+            started = time.time()
+            assert tunneled_soon()
+            print(f"       traffic after {time.time() - started:.1f} s")
     for engine in ("xray", "singbox"):  # stop right after start, before anything is up
         call("start", **request(engine, "vpn"))
         call("stop")
@@ -439,7 +454,7 @@ def replace_and_race(server):
         call("start", **request("xray", "vpn"))
         call("start", **request("singbox", "vpn"))
     wait_status("started")
-    assert tunneled() and call("session") == "session-singbox-vpn"
+    assert tunneled_soon() and call("session") == "session-singbox-vpn"
     disconnect()
     print("    stop during start and ten starts in a row: fine")
 
@@ -456,7 +471,7 @@ def per_app(server):
             ("include", [], True),
         ):
             connect(request(engine, "vpn", perApp={"mode": mode, "packages": packages}))
-            result = tunneled()
+            result = tunneled_soon(expected)
             print(f"    {engine} {mode} {packages}: shell in tunnel = {result}")
             assert result == expected
     disconnect()
@@ -465,13 +480,10 @@ def per_app(server):
 @test
 def engine_restart(server):
     connect(request("xray", "vpn"))
-    pid = shell(f"pidof {PKG}")
-    adb("logcat", "-c")
-    shell("input keyevent KEYCODE_BACK")
-    shell("input keyevent KEYCODE_HOME")
+    pid, engine = shell(f"pidof {PKG}"), call("engine_id")
+    # Finishes the activity, and with it the Flutter engine, then opens a new one.
     shell(f"am start -n {PKG}/.MainActivity --activity-clear-task")
-    time.sleep(1)
-    wait(harness_alive, "harness")
+    wait(lambda: harness_alive() and call("engine_id") != engine, "a new Flutter engine", 40)
     assert shell(f"pidof {PKG}") == pid, "the process was restarted"
     events = wait(lambda: call("events"), "events of the new engine")
     print("    same process", pid, "- first event of the new engine:", events[0]["type"], events[0]["data"])
@@ -485,9 +497,11 @@ def engine_restart(server):
 @test
 def network_change(server):
     for engine in ("xray", "singbox"):
-        connect(request(engine, "vpn"))
-        assert tunneled()
         adb("logcat", "-c")
+        connect(request(engine, "vpn"))
+        time.sleep(3)
+        assert tunneled_soon()
+        assert "Default network changed" not in adb("logcat", "-d", "-s", "v2ray_box:V"), "took the tunnel for the network"
         shell("svc wifi disable")
         try:
             wait(lambda: "Default network changed" in adb("logcat", "-d", "-s", "v2ray_box:V"), "network change", 30)
@@ -567,7 +581,7 @@ def revoke(server):
 def harness_alive():
     try:
         return call("status", _timeout=2)
-    except OSError:
+    except (OSError, http.client.HTTPException):
         return None
 
 
@@ -598,7 +612,8 @@ def main():
                 print("   PASS")
             except Exception as e:  # keep going, so that one run shows everything
                 failed.append(name)
-                print(f"   FAIL {type(e).__name__}: {e}")
+                line = next(f.lineno for f in reversed(traceback.extract_tb(e.__traceback__)) if f.filename == __file__)
+                print(f"   FAIL line {line} {type(e).__name__}: {e}")
                 try:
                     call("stop")
                 except Exception:

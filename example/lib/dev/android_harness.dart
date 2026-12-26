@@ -12,6 +12,7 @@ import 'package:flutter/material.dart';
 import 'package:v2ray_box/v2ray_box.dart';
 
 final _platform = V2rayBoxPlatform.instance;
+final _engineId = DateTime.now().microsecondsSinceEpoch;
 final _events = <Map<String, Object?>>[];
 
 Future<void> main() async {
@@ -37,7 +38,15 @@ Future<void> main() async {
   );
   runApp(const MaterialApp(home: Scaffold(body: Center(child: Text('harness')))));
 
-  final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 9999);
+  HttpServer? server;
+  while (server == null) {
+    try {
+      server = await HttpServer.bind(InternetAddress.loopbackIPv4, 9999);
+    } on SocketException {
+      // The previous engine of this process still holds the port.
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+    }
+  }
   await for (final request in server) {
     unawaited(_serve(request));
   }
@@ -115,6 +124,8 @@ Future<Object?> _run(String command, Map<String, dynamic> a) async {
       return _platform.readSetting(a['key'] as String);
     case 'write':
       await _platform.writeSetting(a['key'] as String, a['value'] as String?);
+    case 'engine_id':
+      return _engineId;
     case 'events':
       final copy = [..._events];
       _events.clear();

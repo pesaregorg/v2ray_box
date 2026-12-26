@@ -46,11 +46,12 @@ internal class SingboxProcess private constructor(
         }, "sing-box-log").start()
     }
 
-    /** Why the process ended: its last error, else its last line. */
+    /** Why the process ended. */
     val failure: String
         get() = synchronized(output) {
-            val line = output.lastOrNull { "FATAL" in it } ?: output.lastOrNull()
-            line?.substringAfter("] ")?.trim() ?: "sing-box exited without a message"
+            output.lastOrNull { it.startsWith("FATAL") || it.startsWith("panic:") }
+                ?.substringAfter("] ")?.trim()
+                ?: "sing-box ended with exit code ${process.exitValue()}"
         }
 
     /** Blocks until [port] accepts connections. Throws when the core exits first. */
