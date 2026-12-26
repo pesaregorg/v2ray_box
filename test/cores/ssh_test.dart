@@ -88,7 +88,7 @@ LogLevel VERBOSE
     ).readAsString()).split(' ').take(2).join(' ');
     expect(
       await fetch(
-        link.split('&hk=').first + '&hk=${Uri.encodeComponent(wrong)}',
+        '${link.split('&hk=').first}&hk=${Uri.encodeComponent(wrong)}',
       ),
       isNot(TestSite.body),
     );
