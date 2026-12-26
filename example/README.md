@@ -22,6 +22,10 @@ flutter run
 Without the cores the app opens and tells you which one is missing. The
 [guide](../doc/guide.md) has the details for each platform.
 
+Where the app has run so far: on an Android emulator (both cores, VPN and proxy
+mode) and on a Mac (both cores, proxy mode). For iOS it has only been built; on
+Windows and Linux it has not been built yet.
+
 ## Where to find what
 
 | Feature | Package calls | Code |
