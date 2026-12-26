@@ -73,6 +73,8 @@ The [migration section](https://github.com/pesaregorg/v2ray_box/blob/main/doc/gu
 * iOS: proxy mode, `onDemand` and `killSwitch`. The tunnel has not yet run on a device.
 * Desktop: a new implementation in Dart for macOS, Windows and Linux that runs the official core executables.
 
+<!-- DESKTOP: check the desktop line above and the macOS line below after the desktop hand-off. -->
+
 **Fixes**
 
 * Traffic speed no longer flickers: one reading per second, no overlapping readings, no false zeros ([#4](https://github.com/pesaregorg/v2ray_box/issues/4)).

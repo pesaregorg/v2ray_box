@@ -46,7 +46,7 @@ An app can ship one core or both. The core is chosen per connection.
 | Choose | When |
 |---|---|
 | Xray | Servers use XHTTP, mKCP, VLESS encryption or MASQUE; you need certificate pinning; you want to spread connections over several servers |
-| sing-box | Servers use TUIC, Hysteria 1, AnyTLS, Snell, SSH, Naive or ShadowTLS; links ask to skip certificate verification; users pick a server by hand inside a running group |
+| sing-box | Servers use TUIC, Hysteria 1, AnyTLS, Snell, SSH, Naive or ShadowTLS; links ask to skip certificate verification; users choose a server manually inside a running group |
 
 Most other servers run on both cores. `ProxyProfile.supports` answers the
 question for one server; see [section 9](#protocol-support).
@@ -111,7 +111,8 @@ Meaning of the status column:
 The generated configurations were checked separately. For every protocol in
 [section 9](#protocol-support), except where the table says otherwise, a client
 configuration was started with the real core on macOS in proxy mode and carried
-traffic to a real server.
+traffic through a local test server, which ran the real Xray or sing-box (or the
+SSH server of macOS).
 
 <a id="installation"></a>
 ## 3. Installation
@@ -190,7 +191,7 @@ Minimum Android version: 7.0 (API 24).
    }
    ```
 
-3. **Leave the manifest alone.** The package declares its services and
+3. **Do not change the manifest.** The package declares its services and
    permissions itself. Do not copy them into your app, and do not add
    `usesCleartextTraffic`.
 
@@ -593,7 +594,7 @@ cannot carry, such as a chain of servers.
 Profiles contain passwords and keys, so store them in a safe place.
 `ProxyProfile.toString` leaves the credentials out.
 
-### Reading many profiles at once
+### Reading many profiles
 
 ```dart
 final found = ProxyProfile.parseAll(text);
@@ -639,7 +640,7 @@ if (!profile.supports(CoreEngine.xray)) {
 }
 ```
 
-A connection with a server that the selected core cannot run fails at once with
+A connection with a server that the selected core cannot run fails immediately with
 the code `unsupported`. The message names the reason, and usually the core that
 works.
 
@@ -789,8 +790,10 @@ For a sing-box configuration on Android, note two things:
 
 - The DNS server type `local` does not work in a child process. Use a server
   with an address, such as `{"type": "udp", "server": "1.1.1.1"}`.
-- In VPN mode, DNS requests arrive at the local port. The route needs a
-  rule with the action `hijack-dns` to answer them.
+- In VPN mode, DNS requests of the device arrive at the local port like other
+  traffic. The package does not add a DNS rule to your configuration. Add a
+  route rule with the action `hijack-dns` if the `dns` section of your
+  configuration should answer them.
 
 ### Replacing, restarting, disconnecting
 
@@ -885,7 +888,7 @@ Methods that act throw `V2rayBoxException`. `code` is one of the constants in
 
 `ProxyProfile.parse` throws `FormatException` instead.
 
-A problem can appear in two ways. What is known at once, such as a missing core,
+A problem can appear in two ways. What is known immediately, such as a missing core,
 is thrown by the connect method. What happens later, such as a core that
 stops, arrives as an alert. Handle both.
 
@@ -929,6 +932,8 @@ TUIC, WireGuard, mKCP, QUIC, and MASQUE or Naive over QUIC.
 | Android | With each core that is in the app |
 | iOS | With sing-box, after the [optional step](#ios-aux-core). Otherwise TCP only |
 | Desktop | See [section 6](#desktop-setup) |
+
+<!-- DESKTOP: replace the desktop row above. -->
 
 `pingConnected` measures one request through the running connection. It returns
 -1 when there is none. `ConfigOptions.connectionTestUrl` is the address that all
@@ -1220,7 +1225,7 @@ server cannot be reached, sing-box does not start.
 <a id="server-groups"></a>
 ## 18. Server groups
 
-With sing-box, you can look into a running group and change it.
+With sing-box, you can inspect a running group and change it.
 
 ```dart
 await box.connectProfiles(
@@ -1328,6 +1333,9 @@ This part is not finished in this version of the guide. The design is:
 | Android | Private app storage that is never part of a backup (`noBackupFilesDir/v2ray_box`) | The same folder |
 | iOS | App Group container, marked as excluded from backups, readable after the first unlock of the device | Preferences of the App Group |
 
+<!-- DESKTOP: add the desktop rows to the table above, and the temporary
+configuration file of VPN mode. -->
+
 - The last connection is stored so that a start without your app works: after
   boot, from the tile, with always-on VPN, on demand, or from the Settings app.
 - The settings contain no servers. They do contain `ConfigOptions`, including
@@ -1422,6 +1430,11 @@ The default sing-box build for Android does not contain Naive.
 **The app is too large.**
 Ship one core only, and build only the processor types that you need. See the
 sizes in [section 4](#android-setup) and [section 5](#ios-setup).
+
+**`checkConfigJson` throws an error with the code `busy` on Android.**
+A delay test with Xray is running. Try again when it has finished.
+
+<!-- DESKTOP: add desktop problems here. -->
 
 **A server with an international domain name does not connect.**
 Such names are passed on as written. Use the form that starts with `xn--`.
