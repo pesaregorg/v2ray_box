@@ -4,7 +4,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:v2ray_box/v2ray_box.dart';
 
 void main() => runApp(const MaterialApp(home: Harness()));

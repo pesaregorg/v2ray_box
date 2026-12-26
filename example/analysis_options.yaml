@@ -3,8 +3,6 @@ include: package:flutter_lints/flutter.yaml
 analyzer:
   exclude:
     - build/**
-    # Test harness of the platform code, not part of the example.
-    - lib/dev/**
     - android/**
     - ios/**
     - windows/**
