@@ -89,10 +89,10 @@
 | iOS | VPN | sing-box | 未运行 | 同上 |
 | iOS | 代理 | 两者 | 未运行 | 代理模式使用同一个扩展。只有核心代码在模拟器上运行过 |
 | iOS | 应用内的延迟测试和配置校验 | sing-box | 部分 | 在模拟器上运行过，未在设备上运行 |
-| macOS | 代理 | 两者 | Mac | arm64。内置官方可执行文件的 release 构建也运行过。系统代理的设置和恢复均已验证。未运行：Intel Mac、Developer ID 签名、公证 |
+| macOS | 代理 | 两者 | Mac | arm64。内置官方可执行文件的 release 构建也运行过。系统代理被设置并恢复过。未运行：Intel Mac、Developer ID 签名、公证 |
 | macOS | VPN | 两者 | 未运行 | 隧道需要管理员密码，而所有测试都没有提供过密码 |
 | Windows | 代理、VPN | 两者 | 未运行 | 只有单元测试，系统是模拟的 |
-| Linux | 代理 | 两者 | 容器 | arm64。GNOME 和 KDE 6 代理设置的写入和恢复均已验证。未运行：x86_64、真实的桌面会话 |
+| Linux | 代理 | 两者 | 容器 | arm64。GNOME 和 KDE 6 的代理设置被设置并恢复过。未运行：x86_64、真实的桌面会话 |
 | Linux | VPN | 两者 | 容器 | arm64。以 root 身份、通过文件 capabilities 以及通过 `sudo` 运行过。未运行：x86_64、`pkexec` 的授权提示、真实的 systemd-resolved、真实的桌面会话 |
 
 隧道内的 IPv6 在任何平台上都没有测试过。
@@ -135,7 +135,7 @@ dart run v2ray_box:setup android --core xray -- --libxray-ref v26.12.22
 
 最低 Android 版本：7.0（API 24）。
 
-1. **构建核心。** 需要 Git、Go、Python 3、`unzip`、JDK，以及带有 NDK 的 Android SDK。Go 会自行下载所需的确切工具链版本。
+1. **构建核心**。需要 Git、Go、Python 3、`unzip`、JDK，以及带有 NDK 的 Android SDK。Go 会自行下载所需的确切工具链版本。
 
    ```bash
    dart run v2ray_box:setup android
@@ -179,7 +179,7 @@ dart run v2ray_box:setup android --core xray -- --libxray-ref v26.12.22
    }
    ```
 
-3. **不要修改清单文件。** 插件会自行声明所需的服务和权限。不要把它们复制到你的应用中，也不要添加 `usesCleartextTraffic`。
+3. **不要修改清单文件**。插件会自行声明所需的服务和权限。不要把它们复制到你的应用中，也不要添加 `usesCleartextTraffic`。
 
 4. **只为有核心的处理器架构构建。**
 
@@ -214,11 +214,11 @@ dart run v2ray_box:setup android --core xray -- --libxray-ref v26.12.22
 
 最低 iOS 版本：15.0。插件支持 CocoaPods 和 Swift Package Manager。
 
-在 iOS 上，VPN 运行在一个独立的程序中，即数据包隧道扩展。两个核心不能链接到同一个扩展中：这样的组合一运行就会崩溃。**因此，包含两个核心的应用需要两个扩展 target。** 只有一个核心的应用需要一个。
+在 iOS 上，VPN 运行在一个独立的程序中，即数据包隧道扩展。两个核心不能链接到同一个扩展中：这样的组合一运行就会崩溃。**因此，包含两个核心的应用需要两个扩展 target**。只有一个核心的应用需要一个。
 
 隧道无法在 iOS 模拟器中运行。你需要一台实体设备和一个付费的 Apple 开发者账号。免费的 Apple ID 无法为 Network Extension 能力签名。
 
-1. **构建核心。** 需要 Xcode，以及 Go 1.21 或更高版本。
+1. **构建核心**。需要 Xcode，以及 Go 1.21 或更高版本。
 
    ```bash
    dart run v2ray_box:setup ios
@@ -226,7 +226,7 @@ dart run v2ray_box:setup android --core xray -- --libxray-ref v26.12.22
 
    如果只需要一个核心，请加上 `--core xray` 或 `--core sing-box`。输出为 `ios/Frameworks/LibXray.xcframework`（约占磁盘 116 MB）和 `ios/Frameworks/Libbox.xcframework`（约占磁盘 382 MB）。两者都不要提交到 Git。脚本选项 `--libxray-ref`（Xray）和 `--singbox-ref`（sing-box）用于选择其他版本。环境变量 `CORE_GOPROXY` 用于选择其他 Go 模块代理。
 
-2. **检查扩展源码。** 上面的命令已经把扩展源码复制到 `ios/XrayTunnel/` 和 `ios/SingboxTunnel/`。应用与扩展必须匹配，因此每次升级插件后都要重新复制源码。该工具每次运行时都会这样做。如果只复制源码而不构建核心：
+2. **检查扩展源码**。上面的命令已经把扩展源码复制到 `ios/XrayTunnel/` 和 `ios/SingboxTunnel/`。应用与扩展必须匹配，因此每次升级插件后都要重新复制源码。该工具每次运行时都会这样做。如果只复制源码而不构建核心：
 
    ```bash
    dart run v2ray_box:setup ios --sources-only
@@ -234,7 +234,7 @@ dart run v2ray_box:setup android --core xray -- --libxray-ref v26.12.22
 
    请使用与第 1 步相同的 `--core` 选项。已有的 `Info.plist` 或 entitlements 文件不会被覆盖。
 
-3. **在 Xcode 中创建扩展 target。** 每个核心各做一次。选择 File > New > Target > Network Extension，然后选择提供程序类型 Packet Tunnel 和语言 Swift。将 target 命名为 `XrayTunnel` 或 `SingboxTunnel`。删除自动生成的 Swift 文件，并把复制过来的文件夹中的文件添加到该 target。切勿把 `XrayTunnel.swift` 和 `SingboxTunnel.swift` 添加到同一个 target。
+3. **在 Xcode 中创建扩展 target**。每个核心各做一次。选择 File > New > Target > Network Extension，然后选择提供程序类型 Packet Tunnel 和语言 Swift。将 target 命名为 `XrayTunnel` 或 `SingboxTunnel`。删除自动生成的 Swift 文件，并把复制过来的文件夹中的文件添加到该 target。切勿把 `XrayTunnel.swift` 和 `SingboxTunnel.swift` 添加到同一个 target。
 
    在该 target 上设置以下构建设置（以 Xray 为例）：
 
@@ -257,19 +257,19 @@ dart run v2ray_box:setup android --core xray -- --libxray-ref v26.12.22
 
    它让扩展使用与应用相同的版本号。这里不要使用 `Debug.xcconfig` 或 `Release.xcconfig`：在使用 CocoaPods 时，它们会把应用的 pod 链接到扩展中。
 
-4. **链接 framework。** 把 framework 添加到对应的扩展 target，并选择 **Do Not Embed** 选项。然后设置该 target 的 Other Linker Flags：
+4. **链接 framework**。把 framework 添加到对应的扩展 target，并选择 **Do Not Embed** 选项。然后设置该 target 的 Other Linker Flags：
 
    | Target | Framework | Other Linker Flags |
    |---|---|---|
    | `XrayTunnel` | `LibXray.xcframework` | `-lresolv` |
    | `SingboxTunnel` | `Libbox.xcframework` | `-lresolv -lc++ -framework CoreText -framework UIKit` |
 
-5. **设置 App Group。** 应用与其扩展通过 App Group 共享数据。
+5. **设置 App Group**。应用与其扩展通过 App Group 共享数据。
    - 在项目级别添加构建设置 `V2RAY_BOX_APP_GROUP`，其值类似于 `group.com.example.app`。
    - 为 Runner 和每个扩展添加 App Groups 能力（选中该组）和 Network Extensions 能力（选中 Packet Tunnel）。
    - Runner 的 entitlements 需要包含与复制来的 `PacketTunnel.entitlements` 相同的两个键。
 
-6. **把组名告诉应用。** 在 `ios/Runner/Info.plist` 中添加：
+6. **把组名告诉应用**。在 `ios/Runner/Info.plist` 中添加：
 
    ```xml
    <key>V2rayBoxAppGroup</key>
@@ -278,7 +278,7 @@ dart run v2ray_box:setup android --core xray -- --libxray-ref v26.12.22
 
    也可以改为向 `initialize` 传入 `IosOptions(appGroup: ...)`。插件会自动找到扩展，也可以用 `IosOptions` 指定它们的 bundle identifier。
 
-7. **检查 Runner 的构建阶段。** “Embed Foundation Extensions”必须位于“Thin Binary”之前，否则 Xcode 会报告依赖循环。
+7. **检查 Runner 的构建阶段**。“Embed Foundation Extensions”必须位于“Thin Binary”之前，否则 Xcode 会报告依赖循环。
 
 <a id="ios-aux-core"></a>
 ### 可选：在应用内进行延迟测试和配置校验
