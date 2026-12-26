@@ -64,9 +64,6 @@ class V2rayBoxDesktop extends V2rayBoxPlatform {
   Future<String> getDataDirectory() async => _todo();
 
   @override
-  Future<List<String>> getSystemDnsServers() async => const [];
-
-  @override
   Future<TotalTraffic> getTotalTraffic() async => const TotalTraffic();
 
   @override

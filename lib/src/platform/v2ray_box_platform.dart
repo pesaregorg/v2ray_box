@@ -72,9 +72,6 @@ abstract class V2rayBoxPlatform extends PlatformInterface {
   /// directory.
   Future<String> getDataDirectory();
 
-  /// DNS servers of the active physical network; empty when unknown.
-  Future<List<String>> getSystemDnsServers();
-
   Future<TotalTraffic> getTotalTraffic();
 
   Future<void> resetTotalTraffic();

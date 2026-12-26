@@ -96,12 +96,6 @@ class MethodChannelV2rayBox extends V2rayBoxPlatform {
       await _invoke<String>('get_data_dir') ?? '';
 
   @override
-  Future<List<String>> getSystemDnsServers() async =>
-      (await _invoke<List<Object?>>('get_system_dns') ?? const [])
-          .map((e) => e.toString())
-          .toList();
-
-  @override
   Future<TotalTraffic> getTotalTraffic() async => TotalTraffic.fromJson(
     Map<String, dynamic>.from(
       await _invoke<Map<Object?, Object?>>('get_total_traffic') ?? const {},

@@ -174,7 +174,6 @@ standard codec.
 | `validate_config` | `{engine, config}` | `""` when valid, else the core's error |
 | `get_core_info` | | `{xray:{available,version}, singbox:{available,version}, capabilities:[String]}` |
 | `get_data_dir` | | String, absolute path |
-| `get_system_dns` | | `[String]` |
 | `get_total_traffic` | | `{upload:int, download:int}` |
 | `reset_total_traffic`, `clear_logs` | | null |
 | `get_logs` | | `[String]`, oldest first, at most 500 |
@@ -203,6 +202,10 @@ in the interface docs (empty list, null), not an error.
   without Flutter (boot, quick-settings tile, always-on, on-demand) can reuse
   it, and returns its `session` from `get_session`.
 - Core exit while `started` → status `stopped` and alert `core_crashed`.
+- A stored request is replayed as is, possibly on another network and days
+  later. So a generated config never contains a value read from the current
+  environment (system DNS servers, interface names, the default gateway). If
+  a replay fails, the platform reports it with an alert and stays stopped.
 
 ### 4.3 Auxiliary core
 
@@ -215,8 +218,13 @@ detaches and after 120 s.
 
 The Dart ping engine builds a config with one HTTP-capable inbound per
 candidate (`test-in-<i>` → `test-out-<i>`), starts it, waits for the ports,
-times an HTTP request through each port, and stops it. If `start_aux` throws
-`unsupported`, Dart falls back to TCP ping.
+times an HTTP request through each port, and stops it.
+
+Engine choice per candidate: the selected engine if the platform reports its
+`aux_*` capability and the profile supports it; else the other engine under
+the same two conditions; else TCP ping (connect time to the server). TCP ping
+says nothing for UDP-only protocols (Hysteria, TUIC, WireGuard); those return
+-1 when no auxiliary core is available.
 
 ### 4.4 Events
 
@@ -269,9 +277,9 @@ libXray in the app; without it sing-box works in proxy mode only and
 `start` fails with `core_missing` that says so.
 
 sing-box's DNS server type `local` does not work in an Android child process
-(issue #5.2). For Android the builder never emits it; it uses
-`getSystemDnsServers()` when the user asks for system DNS, else the
-configured direct DNS.
+(issue #5.2), and Go's default resolver does not work in-process on Android
+either. For Android the builder never relies on the system resolver: direct
+lookups go to the configured direct DNS server (an explicit address).
 
 ### 5.4 The only config edit a platform may make
 
@@ -316,21 +324,30 @@ must not need any geo file: LAN bypass uses literal CIDR lists.
 - New: services and permissions declared in the plugin manifest, boot
   receiver and Quick Settings tile (both opt-in through `AndroidOptions`),
   always-on VPN support, reconnect on network change, speed in notification.
+- `QUERY_ALL_PACKAGES` is not declared by the plugin (Play policy review);
+  apps that want the full installed-app list declare it themselves.
 
 ### 6.2 iOS (`ios/`)
 
-- One Go runtime per process: an extension links **either** Libbox **or**
-  LibXray. Dual-core apps have two packet tunnel extension targets; the
-  plugin picks the provider bundle identifier by engine (`IosOptions`, with
-  `Info.plist` fallbacks). Single-core apps have one.
+- libXray's README says one Go runtime per process, while 1.x linked Libbox
+  and LibXray into one extension. First step on iOS: try to link both pinned
+  frameworks into one extension target. If that links and is sound, one
+  extension serves both engines. If not, dual-core apps get two packet
+  tunnel extension targets and the plugin picks the provider bundle
+  identifier by engine. `IosOptions` (with `Info.plist` fallbacks) covers
+  both outcomes; single-core apps always have one extension.
 - sing-box: Libbox 1.14 (`Setup` → `NewCommandServer(handler, platform)` →
   `StartOrReloadService`); the old `NewService` / `BoxService` API is gone.
 - Xray: real TUN. Find the utun fd, set `xray.tun.fd`, apply
   `NEPacketTunnelNetworkSettings` from `TunSpec`. Mind the extension memory
   limit.
 - The app-side plugin controls `NETunnelProviderManager` and talks to the
-  extension with provider messages; it must build without any Go framework.
-  `start_aux` is `unsupported` unless a core is linked into the app.
+  extension with provider messages; it must build and connect without any Go
+  framework in the app target.
+- Optional, as in 1.x: when `Libbox.xcframework` is linked into the app
+  target, the plugin offers `validate_config` and `aux_singbox`. Without it
+  both are `unsupported`, and ping degrades as section 4.3 describes. This
+  limit is deliberate and documented in the guide.
 - Extension source that apps add to their targets ships in the package.
   CocoaPods and Swift Package Manager are both supported.
 
@@ -344,21 +361,26 @@ must not need any geo file: LAN bypass uses literal CIDR lists.
   through `dart:ffi`), and restores it after a crash on the next start.
 - VPN mode runs the core elevated with a TUN inbound (issue #6): macOS
   `osascript ... with administrator privileges`, Linux `pkexec`, Windows UAC.
-  The elevated process must stop when the app asks and when the app dies.
+  An elevated child has no pipe from the app and cannot be signalled by it,
+  so this path differs from proxy mode: the config is written to a 0600
+  `.json` file in the data directory and deleted as soon as the core is up;
+  a small elevated wrapper starts the core and ends it when a sentinel file
+  disappears or the app's process is gone. The elevation prompt cannot be
+  answered by automation, so this path is delivered untested and says so in
+  the guide.
+- The 1.x native `macos/`, `windows/` and `linux/` plugin sources are
+  deleted, apart from whatever minimal build glue bundling the executables
+  turns out to need.
 - `dart run v2ray_box:setup <platform>` puts pinned, checksum-verified
   official binaries (and `wintun.dll` on Windows) where the app bundles them.
 
 ## 7. Local development
 
-- macOS arm64 binaries of both pinned cores, built from source, are in
-  `/Users/mohammad/AndroidStudioProjects/v2ray_box/.cores/darwin-arm64/`
-  (`xray`, `sing-box`; the sing-box build has no `naive`). Use them to
-  validate generated configs (`sing-box check`, `xray run -test`) and to run
-  local servers for end-to-end tests. Put other built artifacts under
-  `.cores/<platform>/` in that same main checkout so later sessions reuse
-  them; `.cores/` is ignored by git and nothing in it is committed.
+- Built core artifacts are kept in `.cores/<platform>/` of the main checkout
+  (ignored by git, never committed) so that sessions reuse them. Your brief
+  gives the absolute path. `.cores/darwin-arm64/` has `xray` and `sing-box`
+  built from the pinned tags (that sing-box build has no `naive`).
+- Use them to validate generated configs (`sing-box check`,
+  `xray run -test`) and as local servers for end-to-end tests.
 - A config that only passes a JSON-shape unit test is not verified. Where a
-  core can be run, run it.
-- Upstream sources are cloned under
-  `/private/tmp/claude-501/s/261733421898/scratchpad/src/` (may be cleaned up;
-  re-clone at the pinned tag if missing).
+  core can be run, run it and send traffic through it.
