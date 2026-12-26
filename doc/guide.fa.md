@@ -4,6 +4,12 @@
 
 این راهنما دربارهٔ نسخهٔ 2.0 از `v2ray_box` است. برای مروری کوتاه، [README](../README.md) را ببینید. فهرست تغییرات در [changelog](../CHANGELOG.md) آمده است.
 
+برنامهٔ نمونه روی یک گوشی Android:
+
+| | | | |
+|---|---|---|---|
+| ![Connected with Xray in VPN mode](images/android-connect.png) | ![Servers of a subscription with usage and delays](images/android-servers.png) | ![Routing, per-app proxy and options against blocking](images/android-settings.png) | ![Log, configuration, core versions and what the device supports](images/android-tools.png) |
+
 ## فهرست مطالب
 
 1. [مفاهیم](#concepts)
@@ -82,9 +88,9 @@
 
 | پلتفرم | حالت | هسته | وضعیت | جزئیات |
 |---|---|---|---|---|
-| Android | VPN | Xray | شبیه‌ساز | یک شبیه‌ساز: API 37، arm64، 18 بررسی سرتاسری. اجرا نشده: دستگاه واقعی، نسخهٔ قدیمی‌تر Android، x86_64، IPv6 درون تونل |
+| Android | VPN | Xray | شبیه‌ساز | یک شبیه‌ساز: API 37، arm64، 18 بررسی سرتاسری. یک گوشی: Android 16، arm64، اتصال دستی با ساخت debug و release برنامهٔ نمونه. اجرا نشده: نسخهٔ قدیمی‌تر Android، x86_64، IPv6 درون تونل |
 | Android | VPN | sing-box | شبیه‌ساز | مانند بالا |
-| Android | پراکسی | هر دو | شبیه‌ساز | مانند بالا |
+| Android | پراکسی | هر دو | شبیه‌ساز | فقط بررسی‌های شبیه‌ساز؛ روی گوشی اجرا نشده |
 | iOS | VPN | Xray | اجرا نشده | کد هسته در iOS Simulator و بیرون از افزونه اجرا شد. برنامهٔ نمونه با هر دو افزونه ساخته می‌شود، اما هیچ افزونه‌ای تاکنون اجرا نشده است |
 | iOS | VPN | sing-box | اجرا نشده | مانند بالا |
 | iOS | پراکسی | هر دو | اجرا نشده | حالت پراکسی از همان افزونه استفاده می‌کند. فقط کد هسته، آن هم در iOS Simulator، اجرا شد |

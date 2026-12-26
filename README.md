@@ -38,7 +38,7 @@ Upgrading from 1.x? Version 2.0 has breaking changes. See the
 
 | Platform | How the cores run | Status |
 |---|---|---|
-| Android 7.0+ | Xray inside the app process, sing-box as a child process | Ran end to end on one emulator (API 37, arm64); not yet on a physical device |
+| Android 7.0+ | Xray inside the app process, sing-box as a child process | Ran end to end on one emulator (API 37, arm64); VPN mode also on one phone (Android 16) |
 | iOS 15.0+ | One packet tunnel extension per core | Compiles, and the cores ran on the simulator; the tunnel has not yet run on a device |
 | macOS | Official core executables as child processes | Proxy mode ran end to end on one Mac (arm64); VPN mode has not yet run |
 | Windows | As on macOS | Not yet run |
@@ -199,9 +199,12 @@ tests, routing, per-app proxy and logs, with Riverpod and a feature-first
 structure. Its [README](example/README.md) lists which file shows which package
 call.
 
-| | | |
-|---|---|---|
-| ![Connected with Xray in VPN mode, with live speed](doc/images/example-connect.png) | ![Servers of a subscription with usage, expiry and delays](doc/images/example-servers.png) | ![A sing-box group that uses the fastest server](doc/images/example-group.png) |
+| | | | |
+|---|---|---|---|
+| ![Connected with Xray in VPN mode](doc/images/android-connect.png) | ![Servers of a subscription with usage and delays](doc/images/android-servers.png) | ![Routing, per-app proxy and options against blocking](doc/images/android-settings.png) | ![Log, configuration, core versions and what the device supports](doc/images/android-tools.png) |
+
+The pictures are from an Android phone. The same app runs in a
+[wide window](doc/images/example-wide.png) on a desktop.
 
 ## Documentation
 

@@ -4,9 +4,9 @@ A client app for `v2ray_box`: servers and subscriptions, connecting with Xray or
 sing-box, delay tests, groups, routing, per-app proxy, logs. It is also the code
 to read when you want to know how a feature of the package is used.
 
-| Connected | Servers | Fastest of a group |
-|---|---|---|
-| ![Connected](../doc/images/example-connect.png) | ![Servers](../doc/images/example-servers.png) | ![Group](../doc/images/example-group.png) |
+| Connected | Servers | Settings | Tools |
+|---|---|---|---|
+| ![Connected](../doc/images/android-connect.png) | ![Servers](../doc/images/android-servers.png) | ![Settings](../doc/images/android-settings.png) | ![Tools](../doc/images/android-tools.png) |
 
 ## Run it
 
@@ -23,8 +23,9 @@ Without the cores the app opens and tells you which one is missing. The
 [guide](../doc/guide.md) has the details for each platform.
 
 Where the app has run so far: on an Android emulator (both cores, VPN and proxy
-mode) and on a Mac (both cores, proxy mode). For iOS it has only been built; on
-Windows and Linux it has not been built yet.
+mode), on an Android phone (both cores, VPN mode) and on a Mac (both cores,
+proxy mode). On the iOS simulator it runs up to the point of connecting, which
+needs a device; on Windows and Linux it has not been built yet.
 
 ## Where to find what
 

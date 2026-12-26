@@ -6,6 +6,12 @@ This guide covers `v2ray_box` 2.0. For a short overview, see the
 [README](../README.md). For the list of changes, see the
 [changelog](../CHANGELOG.md).
 
+The example app on an Android phone:
+
+| | | | |
+|---|---|---|---|
+| ![Connected with Xray in VPN mode](images/android-connect.png) | ![Servers of a subscription with usage and delays](images/android-servers.png) | ![Routing, per-app proxy and options against blocking](images/android-settings.png) | ![Log, configuration, core versions and what the device supports](images/android-tools.png) |
+
 ## Contents
 
 1. [Concepts](#concepts)
@@ -95,9 +101,9 @@ Meaning of the status column:
 
 | Platform | Mode | Core | Status | Detail |
 |---|---|---|---|---|
-| Android | VPN | Xray | Emulator | One emulator: API 37, arm64, 18 end-to-end checks. Not run: a physical device, an older Android version, x86_64, IPv6 inside the tunnel |
+| Android | VPN | Xray | Emulator | One emulator: API 37, arm64, 18 end-to-end checks. One phone: Android 16, arm64, connected by hand with a debug and a release build of the example app. Not run: an older Android version, x86_64, IPv6 inside the tunnel |
 | Android | VPN | sing-box | Emulator | As above |
-| Android | Proxy | both | Emulator | As above |
+| Android | Proxy | both | Emulator | The emulator checks only; not run on a phone |
 | iOS | VPN | Xray | Not run | The core code ran on the simulator, outside the extension. The example app builds with both extensions, but no extension has ever run |
 | iOS | VPN | sing-box | Not run | As above |
 | iOS | Proxy | both | Not run | Proxy mode uses the same extension. Only the core code ran, on the simulator |

@@ -4,6 +4,12 @@
 
 本指南适用于 `v2ray_box` 2.0。简要介绍请见 [README](../README.md)，版本变更请见[更新日志](../CHANGELOG.md)。
 
+Android 手机上的示例应用：
+
+| | | | |
+|---|---|---|---|
+| ![Connected with Xray in VPN mode](images/android-connect.png) | ![Servers of a subscription with usage and delays](images/android-servers.png) | ![Routing, per-app proxy and options against blocking](images/android-settings.png) | ![Log, configuration, core versions and what the device supports](images/android-tools.png) |
+
 ## 目录
 
 1. [基本概念](#concepts)
@@ -82,9 +88,9 @@
 
 | 平台 | 模式 | 核心 | 状态 | 详情 |
 |---|---|---|---|---|
-| Android | VPN | Xray | 模拟器 | 一台模拟器：API 37，arm64，18 项端到端检查。未运行：实体设备、更旧的 Android 版本、x86_64、隧道内的 IPv6 |
+| Android | VPN | Xray | 模拟器 | 一台模拟器：API 37，arm64，18 项端到端检查。一部手机：Android 16，arm64，用示例应用的调试版和发布版手动连接。未运行：更旧的 Android 版本、x86_64、隧道内的 IPv6 |
 | Android | VPN | sing-box | 模拟器 | 同上 |
-| Android | 代理 | 两者 | 模拟器 | 同上 |
+| Android | 代理 | 两者 | 模拟器 | 仅有模拟器上的检查；未在手机上运行 |
 | iOS | VPN | Xray | 未运行 | 核心代码在模拟器上运行过，但不是在扩展中运行。示例应用可以连同两个扩展一起构建，但没有任何扩展实际运行过 |
 | iOS | VPN | sing-box | 未运行 | 同上 |
 | iOS | 代理 | 两者 | 未运行 | 代理模式使用同一个扩展。只有核心代码在模拟器上运行过 |
