@@ -266,6 +266,14 @@ instances use `test-in-<i>` / `test-out-<i>`.
 Local inbounds are always present, so `pingConnected` and LAN sharing work in
 every mode.
 
+Android specifics for Xray, found on a device:
+- The `tun` inbound carries an explicit name, `"settings": {"name": "xray0",
+  "mtu": ...}`, in the main config and in `bridgeConfig`. Without it Xray
+  enumerates the system's interfaces to pick a name, which Android forbids
+  (`netlinkrib: permission denied`).
+- The main config carries root `env["libxray.conntrack"] = "true"`, which
+  libXray's `resetConnections` needs when the default network changes.
+
 ### 5.3 Android sing-box bridge
 
 sing-box on Android is a child process and cannot receive a TUN fd. In VPN
