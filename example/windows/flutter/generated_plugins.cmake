@@ -3,8 +3,9 @@
 #
 
 list(APPEND FLUTTER_PLUGIN_LIST
-  url_launcher_windows
   share_plus
+  url_launcher_windows
+  v2ray_box
 )
 
 list(APPEND FLUTTER_FFI_PLUGIN_LIST

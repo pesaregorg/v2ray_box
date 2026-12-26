@@ -36,7 +36,11 @@ Future<void> main() async {
   _platform.watchLogs().listen(
     (l) => record('log', l.cleared ? '<cleared>' : l.message),
   );
-  runApp(const MaterialApp(home: Scaffold(body: Center(child: Text('harness')))));
+  runApp(
+    const MaterialApp(
+      home: Scaffold(body: Center(child: Text('harness'))),
+    ),
+  );
 
   HttpServer? server;
   while (server == null) {
@@ -117,7 +121,9 @@ Future<Object?> _run(String command, Map<String, dynamic> a) async {
     case 'clear_logs':
       await _platform.clearLogs();
     case 'apps':
-      return [for (final app in await _platform.getInstalledApps()) app.toJson()];
+      return [
+        for (final app in await _platform.getInstalledApps()) app.toJson(),
+      ];
     case 'icon':
       return _platform.getAppIcon(a['package'] as String);
     case 'read':
@@ -133,7 +139,8 @@ Future<Object?> _run(String command, Map<String, dynamic> a) async {
     case 'fetch': // An HTTP request from the app, through a local HTTP proxy.
       final client = HttpClient()
         ..connectionTimeout = const Duration(seconds: 8)
-        ..findProxy = (_) => a['proxy'] == null ? 'DIRECT' : 'PROXY ${a['proxy']}';
+        ..findProxy = (_) =>
+            a['proxy'] == null ? 'DIRECT' : 'PROXY ${a['proxy']}';
       try {
         final watch = Stopwatch()..start();
         final response = await (await client.getUrl(

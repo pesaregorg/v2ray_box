@@ -68,7 +68,21 @@ scripts/android/e2e.py --apk example/build/app/outputs/flutter-apk/app-debug.apk
 
 Everything ran on the Pixel 9 AVD (API 37, arm64, 16 KB pages). Not run: any
 older Android version, a physical device, x86_64, IPv6 in the tunnel.
-@@RESULTS@@
+
+Covered by the script, for Xray and sing-box: VPN and proxy traffic with
+server-side evidence, DNS through the tunnel, stats under a steady load, no
+polling or open port after stop, no external files, the auxiliary core beside
+either main core, validation, every failure path, replacing a connection, stop
+during start, per-app include and exclude, a new Flutter engine on a running
+service, Wi-Fi to mobile, tile. A subset also ran on a minified release build.
+
+Checked by hand on the emulator: reconnect after boot, always-on VPN with and
+without lockdown, revoke from the system settings, both permission dialogs, the
+notification and its Stop action, deletion of real 1.x files, the 120 s limit
+of the auxiliary core and its end with the engine, an app without libxray.aar.
+Compiled only: Android Gradle Plugin 8.11.1 with Kotlin 2.2.20 (the plugin
+module alone; the example uses 9.3.1).
+
 
 ## For the docs agent: Android setup in an app
 
@@ -112,8 +126,7 @@ older Android version, a physical device, x86_64, IPv6 in the tunnel.
 ### Changed from 1.x
 
 - Remove from the app's manifest: the `com.example.v2ray_box.bg.VPNService` and
-  `ProxyService` entries (they no longer exist and the build warns or crashes
-  at start), the copied permissions, `QUERY_ALL_PACKAGES` unless needed, and
+  `ProxyService` entries (those classes are gone), the copied permissions, `QUERY_ALL_PACKAGES` unless needed, and
   `usesCleartextTraffic`.
 - Rebuild `libxray.aar`: a 1.x AAR has another API and is reported as missing.
 - Scripts moved from `example/scripts/` to `scripts/android/`; the default
