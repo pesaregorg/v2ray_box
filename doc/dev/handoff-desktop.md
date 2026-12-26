@@ -56,12 +56,12 @@ share one Dart implementation; there is no native plugin code any more.
 | VPN mode, traffic through a real tunnel | **never run** (needs root) | ran, both cores: as root, with file capabilities, and elevated through `sudo` | never run |
 | Elevated script | ran without elevation | ran through `sudo` | logic ran in PowerShell 7 on Linux; not in Windows PowerShell 5.1 |
 | Password prompt | AppleScript compiled; prompt never shown | `pkexec` never run | UAC never run |
-| Bundled cores in a built app | debug build ran; `codesign --verify --deep --strict` passes; also ran in the App Sandbox (proxy mode) | release build ran under Xvfb | CMake block written, never built |
-| `v2ray_box:setup` | ran for all six targets, checksums matched | tests only | never run there |
+| Bundled cores in a built app | `example/` built with `--release` and the harness, and ran; `codesign --verify --deep --strict` passes (ad-hoc signature). A debug build with the App Sandbox ran too (proxy mode) | release build ran under Xvfb | CMake block written, never built |
+| `v2ray_box:setup` | ran on this Mac for all six targets, checksums matched | tests only | never run there |
 
 Not checked anywhere: x64 (only downloaded), notarization, a Developer ID
-signature, release builds on macOS, a real systemd-resolved (a stand-in for
-`resolvectl` was used), IPv6 in the tunnel, sleep and network changes.
+signature, a real systemd-resolved (a stand-in for
+`resolvectl` was used), a real GNOME or KDE session, IPv6 in the tunnel, sleep and network changes.
 
 First things to try on Windows: `connect` in proxy mode and closing the window
 (does the core end?), the system proxy, then VPN mode as administrator, then with
@@ -84,12 +84,23 @@ the UAC prompt. Watch for console windows flashing up.
 3. With `ipv6Mode: disable` (the default) only IPv4 routes are written. Seen in
    the source, not tested: on a network with IPv6, IPv6 traffic may leave outside
    the tunnel (Xray on Linux and macOS, sing-box on macOS).
-4. Xray's counters miss the first piece of upload of every VLESS connection
-   (seen: 0 bytes up for small requests). Upstream behaviour, not changed here.
-5. The auxiliary core of a real-delay ping runs through the tunnel in VPN mode,
-   so its delays include the connected server. Not checked further.
+4. Xray does not count the request header, and the data sent together with it,
+   of a VLESS connection: small requests show 0 bytes up. Larger uploads count
+   (300 KB checked). Upstream behaviour, not changed here.
+5. Real-delay ping in VPN mode: sing-box's auxiliary core now binds to the
+   default interface (`auto_detect_interface`). Xray's has no such setting, so
+   its requests probably go through the tunnel and the delay then includes the
+   connected server. Ping returned a delay in the tunnel test; which way it went
+   was not checked.
 6. The root `.gitignore` has entries for 1.x core files under
    `example/{macos,linux,windows}`; `setup` writes its own `.gitignore`.
+7. `v2ray_box:setup ios` only runs the two `build_ios_lib*.sh` scripts.
+   `scripts/apple/copy_ios_tunnel.sh` needs to know which parts the app wants, so
+   the developer runs it. Neither `setup android` nor `setup ios` was run to the
+   end here.
+8. When `example/` is built for macOS, Flutter adds a reference to
+   `macos/v2ray_box`, which does not exist, to `project.pbxproj`. It does no harm
+   and is not committed.
 
 ## Setup steps for the guide
 
@@ -133,7 +144,9 @@ that change (`project.pbxproj` or `CMakeLists.txt`). Options: `--core xray` or
 - `setup` needs `unzip`, like Flutter itself.
 - VPN mode uses `pkexec` (package `polkit` or `policykit-1`), once per connect.
   Without prompts: `sudo setcap cap_net_admin,cap_net_raw+ep <bundle>/cores/xray`
-  and the same for `sing-box`, for example in a package's install script.
+  and the same for `sing-box`, for example in a package's install script. This
+  worked in the container for both; with Xray on a real system, `resolvectl` may
+  still ask for permission, because the core is not root.
 - An AppImage is mounted for its user only, so `pkexec` cannot read the cores in
   it (expected from how FUSE mounts work, not tried). Prefer deb, rpm or tar.
 - The official sing-box needs glibc; it does not run on Alpine.
@@ -145,8 +158,19 @@ their licence files; the app's developer has to comply with them.
 ## Running the tests
 
 `flutter test test/platform/desktop` with `V2RAY_BOX_CORES_DIR` set to a directory
-with `xray` and `sing-box`. Two parts change the system and only run on request, in
-a container: `V2RAY_BOX_TUN_TEST=1` (`--cap-add NET_ADMIN --device /dev/net/tun`,
-`iproute2`, `sudo`, `curl`; `resolvectl` or a stand-in) and
-`V2RAY_BOX_PROXY_TEST=1` (`gsettings` with `GSETTINGS_BACKEND=keyfile`,
-`kwriteconfig5` or `6`).
+with `xray` and `sing-box`. The parts that change the system only run on request:
+
+```sh
+scripts/desktop/linux-test/run.sh <directory with the Linux cores>
+```
+
+builds a container and runs everything in it: the ordinary tests, `gsettings` and
+`kwriteconfig6`, and real tunnels as root and as a user with `sudo`.
+
+The built app, on macOS (needs `dart run v2ray_box:setup macos` first):
+
+```sh
+cd example
+flutter build macos --release -t lib/dev/desktop_harness.dart
+build/macos/Build/Products/Release/v2ray_box_example.app/Contents/MacOS/v2ray_box_example
+```
