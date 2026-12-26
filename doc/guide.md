@@ -1331,7 +1331,7 @@ This part is not finished in this version of the guide. The design is:
 | Platform | Last connection, with credentials | Settings |
 |---|---|---|
 | Android | Private app storage that is never part of a backup (`noBackupFilesDir/v2ray_box`) | The same folder |
-| iOS | App Group container, marked as excluded from backups, readable after the first unlock of the device | Preferences of the App Group |
+| iOS | App Group container, marked as excluded from backups, readable after the first unlock of the device | The same folder |
 
 <!-- DESKTOP: add the desktop rows to the table above, and the temporary
 configuration file of VPN mode. -->
@@ -1339,8 +1339,7 @@ configuration file of VPN mode. -->
 - The last connection is stored so that a start without your app works: after
   boot, from the tile, with always-on VPN, on demand, or from the Settings app.
 - The settings contain no servers. They do contain `ConfigOptions`, including
-  `proxyPassword`. On iOS, the package does not exclude these preferences from
-  backups.
+  `proxyPassword`.
 - On iOS, sing-box keeps its own copy of the configuration in the same folder of
   the App Group.
 - On Android, configurations reach the core through memory and are not written
