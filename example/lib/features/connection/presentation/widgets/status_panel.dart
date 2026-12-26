@@ -22,6 +22,11 @@ class StatusPanel extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final connection = ref.watch(connectionControllerProvider);
     final controller = ref.read(connectionControllerProvider.notifier);
+    final hasServer = ref.watch(
+      profilesControllerProvider.select(
+        (l) => l.value?.selected.isNotEmpty ?? false,
+      ),
+    );
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final live = connection.isConnected;
@@ -70,6 +75,7 @@ class StatusPanel extends ConsumerWidget {
           _ConnectButton(
             connection: connection,
             onPressed: switch (connection.status) {
+              VpnStatus.stopped when !hasServer => null,
               VpnStatus.stopped => () => run(controller.connect),
               VpnStatus.stopping => null,
               _ => () => run(controller.disconnect),
@@ -151,6 +157,7 @@ class _LiveNumbers extends ConsumerWidget {
       children: [
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 12,
           children: [
             Expanded(
               child: _Number(
@@ -203,10 +210,14 @@ class _Number extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             spacing: 4,
             children: [
-              Text(
-                label,
-                style: text.bodySmall!.copyWith(
-                  color: SignalColors.onLiveMuted,
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: text.bodySmall!.copyWith(
+                    color: SignalColors.onLiveMuted,
+                  ),
                 ),
               ),
               if (onTap != null)

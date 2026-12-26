@@ -24,9 +24,8 @@ class SignalColors extends ThemeExtension<SignalColors> {
   /// Colour of a [delay] in milliseconds; negative means no answer.
   Color forDelay(int delay) => switch (delay) {
     < 0 => poor,
-    < 400 => good,
-    < 1000 => fair,
-    _ => poor,
+    < 600 => good,
+    _ => fair,
   };
 
   @override
@@ -272,6 +271,7 @@ ThemeData buildTheme(Brightness brightness) {
       showDragHandle: true,
     ),
     popupMenuTheme: PopupMenuThemeData(
+      position: PopupMenuPosition.under,
       color: scheme.surfaceContainerHigh,
       shape: const RoundedRectangleBorder(borderRadius: Corners.field),
     ),

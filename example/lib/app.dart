@@ -10,6 +10,8 @@ import 'features/connection/presentation/connection_controller.dart';
 import 'features/profiles/presentation/profiles_page.dart';
 import 'features/settings/domain/app_settings.dart';
 import 'features/settings/presentation/settings_controller.dart';
+import 'features/settings/presentation/settings_page.dart';
+import 'features/tools/presentation/tools_page.dart';
 
 /// The app: theme, main screens, and messages that can come at any time.
 class V2rayBoxApp extends ConsumerWidget {
@@ -49,6 +51,18 @@ class V2rayBoxApp extends ConsumerWidget {
             icon: Icons.dns_outlined,
             selectedIcon: Icons.dns,
             page: ProfilesPage(),
+          ),
+          const AppDestination(
+            label: 'Settings',
+            icon: Icons.tune_outlined,
+            selectedIcon: Icons.tune,
+            page: SettingsPage(),
+          ),
+          const AppDestination(
+            label: 'Tools',
+            icon: Icons.terminal_outlined,
+            selectedIcon: Icons.terminal,
+            page: ToolsPage(),
           ),
         ],
       ),

@@ -88,6 +88,9 @@ class _AddSheetState extends ConsumerState<AddSheet> {
           autocorrect: false,
           enableSuggestions: false,
           keyboardType: TextInputType.multiline,
+          onChanged: (_) {
+            if (_error != null) setState(() => _error = null);
+          },
           decoration: InputDecoration(
             helperText:
                 'Share links, a subscription address, or the JSON of an Xray '

@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -108,6 +110,10 @@ class _ConfigPageState extends ConsumerState<ConfigPage> {
     );
   }
 }
+
+/// [json] with line breaks and indents.
+String prettyJson(String json) =>
+    const JsonEncoder.withIndent('  ').convert(jsonDecode(json));
 
 /// Selectable monospaced text that scrolls both ways and reads left to right
 /// in every language.
