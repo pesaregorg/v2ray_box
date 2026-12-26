@@ -13,6 +13,6 @@ key.properties
 **/*.keystore
 **/*.jks
 
-# hiddify-core AAR (too large for git, must be downloaded separately)
+# Cores built by scripts/android
 app/libs/*.aar
 app/src/main/jniLibs/

@@ -1,5 +1,5 @@
-group = "com.example.v2ray_box"
-version = "1.0-SNAPSHOT"
+group = "io.github.pesaregorg.v2ray_box"
+version = "2.0.0"
 
 buildscript {
     ext.kotlin_version = "2.2.20"
@@ -22,20 +22,19 @@ allprojects {
 }
 
 apply plugin: "com.android.library"
-apply plugin: "kotlin-android"
+// Android Gradle Plugin 9 brings its own Kotlin support.
+if (project.extensions.findByName("kotlin") == null) {
+    project.pluginManager.apply("kotlin-android")
+}
 
 android {
-    namespace = "com.example.v2ray_box"
+    namespace = "io.github.pesaregorg.v2ray_box"
 
     compileSdk = 36
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
-    }
-
-    kotlinOptions {
-        jvmTarget = JavaVersion.VERSION_17
     }
 
     sourceSets {
@@ -45,34 +44,29 @@ android {
 
     defaultConfig {
         minSdk = 24
+        consumerProguardFiles("consumer-rules.pro")
     }
 
     buildFeatures {
         aidl = true
     }
 
-    dependencies {
-        compileOnly fileTree(dir: 'libs', include: ['*.jar'])
-        compileOnly fileTree(dir: 'libs', include: ['libxray.aar'])
-        compileOnly files("${rootProject.projectDir}/app/libs/libxray.aar")
-        implementation 'com.google.code.gson:gson:2.10.1'
-        implementation 'androidx.core:core-ktx:1.12.0'
-        implementation 'androidx.appcompat:appcompat:1.6.1'
-        implementation 'androidx.lifecycle:lifecycle-livedata-ktx:2.6.2'
-        implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3'
-        testImplementation("org.jetbrains.kotlin:kotlin-test")
-        testImplementation("org.mockito:mockito-core:5.0.0")
-    }
-
     testOptions {
         unitTests.all {
             useJUnitPlatform()
-
-            testLogging {
-               events "passed", "skipped", "failed", "standardOut", "standardError"
-               outputs.upToDateWhen {false}
-               showStandardStreams = true
-            }
         }
     }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
+    }
+}
+
+// The cores are not dependencies of the plugin: the app adds libxray.aar and
+// libsingbox.so, and a missing one is reported as `core_missing` at runtime.
+dependencies {
+    implementation("androidx.core:core:1.13.1")
+    testImplementation("org.jetbrains.kotlin:kotlin-test")
 }
