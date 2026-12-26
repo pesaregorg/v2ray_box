@@ -8,20 +8,23 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  flutter_riverpod: ^3.5.0
+  material_ui: ^1.14.0
+  mobile_scanner: ^7.5.1
+  qr: ^4.0.1
+  riverpod_annotation: ^4.0.8
+  share_plus: ^13.3.1
+  shared_preferences: ^2.5.6
   v2ray_box:
     path: ../
-  cupertino_icons: ^1.0.8
-  shared_preferences: ^2.2.2
-  qr_flutter: ^4.1.0
-  mobile_scanner: ^7.0.1
-  share_plus: ^11.0.0
-
 dev_dependencies:
   integration_test:
     sdk: flutter
   flutter_test:
     sdk: flutter
   flutter_lints: ^6.0.0
+  riverpod_generator: ^4.0.10
+  build_runner: ^2.17.2
 
 flutter:
   uses-material-design: true
