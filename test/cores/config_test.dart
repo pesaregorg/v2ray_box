@@ -365,6 +365,72 @@ void main() {
       });
     }
 
+    test('singbox and xray: tunnel DNS is answered by the remote server, '
+        'through the proxy', () async {
+      final remote = await FakeDns.start({'real.test': '203.0.113.9'});
+      addTearDown(remote.stop);
+      final serverPort = await freePort();
+      final server = await start(
+        CoreEngine.singbox,
+        jsonEncode({
+          'log': {'level': 'debug'},
+          'inbounds': [
+            {
+              'type': 'vless',
+              'listen': '127.0.0.1',
+              'listen_port': serverPort,
+              'users': [
+                {'uuid': uuid},
+              ],
+            },
+          ],
+        }),
+        [serverPort],
+      );
+      for (final engine in CoreEngine.values) {
+        final base = await spec(engine, [
+          vless(serverPort),
+        ], options: ConfigOptions(dns: DnsOptions(remote: remote.address)));
+        final request = buildStartRequest(
+          ConnectionSpec.fromJson({...base.toJson(), 'mode': 'vpn'}),
+        );
+        final config = jsonDecode(request.config) as Map<String, dynamic>;
+        final dnsPort = await freePort();
+        (config['inbounds'] as List)[0] = engine == CoreEngine.xray
+            ? {
+                'tag': 'tun-in',
+                'listen': '127.0.0.1',
+                'port': dnsPort,
+                'protocol': 'tunnel',
+                'settings': {
+                  'address': '1.1.1.1',
+                  'port': 53,
+                  'network': 'udp',
+                },
+              }
+            : {
+                'type': 'direct',
+                'tag': 'tun-in',
+                'listen': '127.0.0.1',
+                'listen_port': dnsPort,
+                'network': 'udp',
+                'override_address': '1.1.1.1',
+                'override_port': 53,
+              };
+        final client = await start(engine, jsonEncode(config), [
+          request.localProxy.anyHttpPort,
+        ]);
+        final before = remote.queries.length;
+        expect(
+          await askDns(dnsPort, 'real.test'),
+          '203.0.113.9',
+          reason: client.log,
+        );
+        expect(remote.queries.length, greaterThan(before));
+      }
+      expect(server.log, contains(remote.address));
+    });
+
     test('xray: load balancing uses every server', () async {
       final (client, port, request) = await connect(
         await spec(CoreEngine.xray, [

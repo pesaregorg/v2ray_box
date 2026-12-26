@@ -701,5 +701,32 @@ List<Combination> buildMatrix(TestKeys k) {
       isUdp: true,
       fetchHost: '203.0.113.5',
     ),
+    for (final alpn in ['h3', 'h2'])
+      Combination(
+        'masque $alpn',
+        // user:secret
+        'masque://127.0.0.1:{port}?alpn=$alpn&headers='
+            '%7B%22Authorization%22%3A%22Basic%20dXNlcjpzZWNyZXQ%3D%22%7D'
+            '&{tls}#test',
+        xrayServer: {
+          'protocol': 'masque',
+          'settings': {
+            'address': ['10.9.0.1/24'],
+            'users': [
+              {'email': 'user', 'pass': 'secret'},
+            ],
+          },
+          'streamSettings': {
+            'method': 'masque',
+            'security': 'tls',
+            'tlsSettings': {
+              ...xrayTls['tlsSettings']! as Map<String, Object?>,
+              'alpn': [alpn],
+            },
+          },
+        },
+        isUdp: alpn == 'h3',
+        fetchHost: '203.0.113.5',
+      ),
   ];
 }
