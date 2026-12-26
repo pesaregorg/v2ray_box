@@ -259,9 +259,12 @@ class V2rayBoxDesktop extends V2rayBoxPlatform {
         pidFile: run.corePid,
         onLine: _log,
       );
-      if (dns != null) _systemSettings = await run.applySettings(dns);
     }
+    // From here on _tearDown ends it, whatever goes wrong.
     _core = core;
+    if (!elevated && dns != null) {
+      _systemSettings = await run.applySettings(dns);
+    }
 
     if (!await _waitUntilOpen(core, ports, () => epoch != _epoch)) {
       if (epoch != _epoch) return;

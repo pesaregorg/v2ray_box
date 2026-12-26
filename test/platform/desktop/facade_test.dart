@@ -75,6 +75,14 @@ void main() {
     return inbounds.last['port'] as int? ?? inbounds.last['listen_port'] as int;
   }
 
+  Future<void> upload(int port, int size) async {
+    final client = HttpClient()..findProxy = (_) => 'PROXY 127.0.0.1:$port';
+    final request = await client.postUrl(Uri.http(TestSite.host, '/'));
+    request.add(Uint8List(size));
+    await (await request.close()).drain<void>();
+    client.close();
+  }
+
   test('without cores', () async {
     final bare = V2rayBoxDesktop();
     await bare.setup(
@@ -198,12 +206,12 @@ void main() {
           expect(await fetchThrough(port), TestSite.body);
 
           await until(() => stats.any((s) => s.downlinkTotal > 0));
-          // Xray's VLESS outbound does not count what goes out together with
-          // the request header, which is all of this request.
-          if (engine == CoreEngine.singbox) {
-            expect(stats.last.uplinkTotal, greaterThan(0));
-          }
+          // Enough to matter: Xray's VLESS outbound does not count what goes
+          // out together with the request header.
+          await upload(port, 300 << 10);
+          await until(() => stats.last.uplinkTotal > 200 << 10);
           final total = await box.getTotalTraffic();
+          expect(total.upload, stats.last.uplinkTotal);
           expect(total.download, stats.last.downlinkTotal);
 
           expect(await box.pingConnected(), greaterThanOrEqualTo(0));
