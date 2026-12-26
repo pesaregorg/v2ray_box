@@ -12,6 +12,8 @@ import android.os.Build
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
 import android.util.Log
+import io.github.pesaregorg.v2ray_box.Code
+import io.github.pesaregorg.v2ray_box.CoreException
 import io.github.pesaregorg.v2ray_box.Status
 import io.github.pesaregorg.v2ray_box.TAG
 import io.github.pesaregorg.v2ray_box.data.StateListener
@@ -20,15 +22,17 @@ import io.github.pesaregorg.v2ray_box.data.VpnState
 import io.github.pesaregorg.v2ray_box.reason
 import org.json.JSONObject
 
-/** Starts the last connection without Flutter. Returns false when that is not possible. */
-private fun startLastConnection(context: Context): Boolean {
-    val request = Storage.of(context).lastRequest ?: return false
-    if (request.vpn && VpnService.prepare(context) != null) return false
-    return try {
+/** Starts the last connection without Flutter. */
+private fun startLastConnection(context: Context) {
+    val request = Storage.of(context).lastRequest
+        ?: throw CoreException(Code.START_FAILED, "There is no previous connection to start")
+    if (request.vpn && VpnService.prepare(context) != null) {
+        throw CoreException(Code.PERMISSION_DENIED, "The VPN permission has not been granted")
+    }
+    try {
         V2rayBoxService.start(context)
-        true
     } catch (e: IllegalStateException) {
-        false.also { Log.w(TAG, "Background start refused: ${e.reason()}") }
+        throw CoreException(Code.START_FAILED, "Background start refused: ${e.reason()}")
     }
 }
 
@@ -47,7 +51,11 @@ internal fun applyAndroidOptions(context: Context, options: JSONObject?) {
 internal class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != Intent.ACTION_BOOT_COMPLETED) return
-        Log.i(TAG, "Boot: reconnecting = ${startLastConnection(context)}")
+        try {
+            startLastConnection(context)
+        } catch (e: CoreException) {
+            VpnState.alert(e.code, e.message)
+        }
     }
 }
 
@@ -69,7 +77,12 @@ internal class ToggleTileService : TileService() {
     override fun onClick() {
         if (VpnState.status != Status.stopped) {
             V2rayBoxService.stop()
-        } else if (!startLastConnection(this)) {
+            return
+        }
+        try {
+            startLastConnection(this)
+        } catch (e: CoreException) {
+            Log.i(TAG, "Tile: ${e.reason()}")
             openApp()
         }
     }

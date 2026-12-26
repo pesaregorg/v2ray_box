@@ -259,7 +259,8 @@ def vpn(server, engine):
     # random name keeps its cache out of the way.
     shell(f"ping -c 1 -W 2 {uuid.uuid4().hex}.example.com")
     assert "PING" in shell("ping -c 1 -W 2 one.one.one.one"), "DNS does not work"
-    dns = [line for line in server.new_lines() if ":53 " in line]
+    # sing-box keeps one DNS connection open, so it may be among the first lines.
+    dns = [line for line in lines + server.new_lines() if ":53 " in line]
     assert dns, "no DNS query reached the server"
     print("    server:", dns[0])
     assert call("session") == f"session-{engine}-vpn"
