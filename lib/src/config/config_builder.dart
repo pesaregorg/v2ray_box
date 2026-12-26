@@ -22,7 +22,7 @@ StartRequest buildStartRequest(
     config: jsonEncode(config),
     bridgeConfig:
         spec.isVpn && spec.isAndroid && spec.engine == CoreEngine.singbox
-        ? jsonEncode(buildBridgeConfig(spec, localProxy.anySocksPort))
+        ? jsonEncode(buildBridgeConfig(spec, localProxy))
         : null,
     tun: spec.isVpn
         ? TunSpec(
@@ -80,7 +80,10 @@ PreparedConfig _prepare(ConnectionSpec spec) {
 
 /// Android: an Xray that reads the TUN device and hands everything to
 /// sing-box's local port, because a child process cannot receive the device.
-Map<String, dynamic> buildBridgeConfig(ConnectionSpec spec, int socksPort) {
+Map<String, dynamic> buildBridgeConfig(
+  ConnectionSpec spec,
+  LocalProxySpec localProxy,
+) {
   final o = spec.options;
   return {
     'log': xrayLog(o.logLevel),
@@ -97,10 +100,10 @@ Map<String, dynamic> buildBridgeConfig(ConnectionSpec spec, int socksPort) {
         'protocol': 'socks',
         'settings': {
           'address': '127.0.0.1',
-          'port': socksPort,
-          if (o.hasProxyAuth && spec.rawConfig == null) ...{
-            'user': o.proxyUsername,
-            'pass': o.proxyPassword,
+          'port': localProxy.anySocksPort,
+          if (localProxy.username.isNotEmpty) ...{
+            'user': localProxy.username,
+            'pass': localProxy.password,
           },
         },
       },

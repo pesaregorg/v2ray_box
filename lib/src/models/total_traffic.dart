@@ -6,8 +6,10 @@ class TotalTraffic {
   /// Total downloaded bytes (persisted across sessions)
   final int download;
 
+  /// Creates a total; both counters are in bytes.
   const TotalTraffic({this.upload = 0, this.download = 0});
 
+  /// Reads the platform's answer.
   factory TotalTraffic.fromJson(Map<String, dynamic> json) {
     return TotalTraffic(
       upload: (json['upload'] as num?)?.toInt() ?? 0,

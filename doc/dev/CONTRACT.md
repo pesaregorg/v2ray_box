@@ -184,7 +184,8 @@ standard codec.
 
 Failures are `FlutterError` / `PlatformException` with a code from
 `V2rayBoxErrorCode` (`unsupported`, `core_missing`, `permission_denied`,
-`invalid_config`, `start_failed`, `busy`) and the real reason as the message.
+`invalid_config`, `start_failed`, `elevation_denied`, `busy`; the Dart layer
+adds `network` for failed downloads) and the real reason as the message.
 A method that does not apply to the platform returns the neutral value shown
 in the interface docs (empty list, null), not an error.
 
@@ -344,13 +345,20 @@ must not need any geo file: LAN bypass uses literal CIDR lists.
 
 ### 6.2 iOS (`ios/`)
 
-- libXray's README says one Go runtime per process, while 1.x linked Libbox
-  and LibXray into one extension. First step on iOS: try to link both pinned
-  frameworks into one extension target. If that links and is sound, one
-  extension serves both engines. If not, dual-core apps get two packet
-  tunnel extension targets and the plugin picks the provider bundle
-  identifier by engine. `IosOptions` (with `Info.plist` fallbacks) covers
-  both outcomes; single-core apps always have one extension.
+- One packet tunnel extension per engine. Linking Libbox and LibXray into one
+  binary was tried: it links with duplicate cgo symbols and dies at run time
+  (`cgo callback before cgo call`), as libXray's README warns. A dual-core app
+  has two extension targets, a single-core app one; the plugin picks the
+  provider by engine (`V2rayBoxEngine` in the extension's `Info.plist`, or
+  `IosOptions`).
+- As built: `start` writes the request to the App Group and the extension
+  always reads it from there, so on-demand and Settings-app starts take the
+  same path. `IosOptions.onDemand` and `killSwitch` (`includeAllNetworks`).
+  With Xray, IPv6 is always routed into the tunnel so that it cannot leak; the
+  builder blocks `::/0` when IPv6 is off. With sing-box the `tun` inbound, not
+  `TunSpec`, decides addresses and routes; the builder excludes the LAN ranges
+  there. Details, app setup steps and the device test plan:
+  `doc/dev/handoff-ios.md`. Nothing that needs a real tunnel has run yet.
 - sing-box: Libbox 1.14 (`Setup` → `NewCommandServer(handler, platform)` →
   `StartOrReloadService`); the old `NewService` / `BoxService` API is gone.
 - Xray: real TUN. Find the utun fd, set `xray.tun.fd`, apply
@@ -390,6 +398,16 @@ must not need any geo file: LAN bypass uses literal CIDR lists.
   turns out to need.
 - `dart run v2ray_box:setup <platform>` puts pinned, checksum-verified
   official binaries (and `wintun.dll` on Windows) where the app bundles them.
+- As built: there are no `macos/`, `windows/` or `linux/` directories in the
+  package; `setup` patches the app's runner project once so that the build
+  bundles and signs the executables. A core never outlives the app and system
+  settings come back, also after a kill (a helper process on a pipe, plus a
+  restore record for power cuts). On macOS the elevated script also sets the
+  system DNS for both cores. A system proxy together with a login on the local
+  ports is refused (`unsupported`). On Linux the Xray builder routes two
+  halves instead of `0.0.0.0/0`. Verified: macOS proxy mode end to end, Linux
+  proxy and VPN mode in a container; never run: macOS and Windows VPN mode with
+  a real prompt, all of Windows. Details: `doc/dev/handoff-desktop.md`.
 
 ## 7. Local development
 

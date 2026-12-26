@@ -1,0 +1,53 @@
+# Miscellaneous
+*.class
+*.log
+*.pyc
+*.swp
+.DS_Store
+.atom/
+.build/
+.buildlog/
+.history
+.svn/
+.swiftpm/
+migrate_working_dir/
+
+# IntelliJ related
+*.iml
+*.ipr
+*.iws
+.idea/
+
+# The .vscode folder contains launch configuration and tasks you configure in
+# VS Code which you may wish to be included in version control, so this line
+# is commented out by default.
+#.vscode/
+
+# Flutter/Dart/Pub related
+# Libraries should not include pubspec.lock, per https://dart.dev/guides/libraries/private-files#pubspeclock.
+/pubspec.lock
+**/doc/api/
+.dart_tool/
+.flutter-plugins-dependencies
+/build/
+/coverage/
+
+# Cores that the setup tool and the build scripts put into the example
+/example/android/app/libs/*.aar
+/example/android/app/src/main/jniLibs/
+/example/ios/Frameworks/Libbox.xcframework
+/example/ios/Frameworks/LibXray.xcframework
+/example/macos/cores/
+/example/linux/cores/
+/example/windows/cores/
+
+# Locally built core binaries used for development and tests
+/.cores/
+
+# --- Not part of the published package (this file replaces .gitignore for pub).
+# Internal development notes and tooling
+/doc/dev/
+/.claude/
+/scripts/android/e2e.py
+/scripts/desktop/
+/example/lib/dev/

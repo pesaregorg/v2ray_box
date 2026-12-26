@@ -101,6 +101,9 @@ Map<String, dynamic> singboxTunInbound(ConnectionSpec spec) {
     'auto_route': true,
     // On iOS the system enforces the routes.
     if (spec.isDesktop) 'strict_route': o.tun.strictRoute,
+    // iOS takes the routes from this inbound and ignores TunSpec, so the LAN
+    // ranges are kept out of the tunnel here.
+    if (spec.isIos && o.routing.bypassLan) 'route_exclude_address': lanRanges,
     'stack': o.tun.stack.name,
   };
 }

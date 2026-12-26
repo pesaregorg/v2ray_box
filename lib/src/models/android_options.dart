@@ -1,5 +1,6 @@
 /// Android-specific behaviour.
 class AndroidOptions {
+  /// Creates Android options. Everything except [askNotificationPermission] is off by default.
   const AndroidOptions({
     this.startOnBoot = false,
     this.quickSettingsTile = false,
@@ -22,6 +23,7 @@ class AndroidOptions {
   /// notification is hidden. Set this to false when the app asks by itself.
   final bool askNotificationPermission;
 
+  /// The method-channel form of these options.
   Map<String, Object?> toMap() => {
     'startOnBoot': startOnBoot,
     'quickSettingsTile': quickSettingsTile,

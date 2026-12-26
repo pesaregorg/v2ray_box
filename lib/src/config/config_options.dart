@@ -107,7 +107,8 @@ class TunOptions {
   /// sing-box only; Xray has one built-in stack.
   final TunStack stack;
 
-  /// Prevent traffic from leaking past the tunnel (sing-box on desktop).
+  /// Prevent traffic from leaking past the tunnel (sing-box on Windows and
+  /// Linux; it has no effect on macOS).
   final bool strictRoute;
 
   /// A copy with some fields replaced.
@@ -146,8 +147,9 @@ class MuxOptions {
     this.padding = false,
   });
 
-  /// Whether to multiplex. Skipped where the profile cannot (Vision flow,
-  /// XHTTP, QUIC-based protocols).
+  /// Whether to multiplex. Skipped where the profile cannot (XHTTP, QUIC-based
+  /// protocols). Xray multiplexes VLESS and VMess only, and with the Vision
+  /// flow only their UDP traffic.
   final bool enabled;
 
   /// Logical connections per real one.

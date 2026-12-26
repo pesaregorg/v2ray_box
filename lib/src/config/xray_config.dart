@@ -80,6 +80,13 @@ Map<String, dynamic> buildXrayConfig(ConnectionSpec spec) {
             'port': '53',
             'outboundTag': 'dns-out',
           },
+        // iOS routes IPv6 into the tunnel even when it is switched off, so
+        // that it cannot leak around it. Refuse it here.
+        if (spec.isVpn && spec.isIos && !usesIpv6(o))
+          {
+            'ip': ['::/0'],
+            'outboundTag': 'block',
+          },
         for (final rule in rules) ..._rules(rule, proxy),
         // A balancer is not an outbound, so it cannot be the default one.
         if (group) {'network': 'tcp,udp', ...proxy},
@@ -100,8 +107,9 @@ Map<String, dynamic> buildXrayConfig(ConnectionSpec spec) {
 /// Root `env` values: static settings Xray reads like environment variables.
 Map<String, String> xrayEnvironment(ConnectionSpec spec) => {
   if (spec.dataDirectory.isNotEmpty) 'xray.location.asset': spec.dataDirectory,
-  // Lets libXray drop open connections when the network changes.
-  if (spec.isAndroid) 'libxray.conntrack': 'true',
+  // Lets libXray drop open connections when the network changes (Android and
+  // iOS; the desktop executable does not read it).
+  if (!spec.isDesktop) 'libxray.conntrack': 'true',
 };
 
 /// The `log` object for [level].
@@ -142,11 +150,23 @@ Map<String, dynamic> xrayTunInbound(
       if (spec.isDesktop) ...{
         'gateway': [tunAddress4, if (v6) tunAddress6],
         'dns': tunDnsServers(o),
-        'autoSystemRoutingTable': ['0.0.0.0/0', if (v6) '::/0'],
+        // On Linux Xray adds these routes with metric 1, and a single
+        // default route would lose against an existing one with metric 0.
+        // Two halves are more specific and always win. On macOS Xray splits
+        // the route itself.
+        'autoSystemRoutingTable': spec.platform == TargetPlatform.linux
+            ? [
+                '0.0.0.0/1',
+                '128.0.0.0/1',
+                if (v6) ...['::/1', '8000::/1'],
+              ]
+            : ['0.0.0.0/0', if (v6) '::/0'],
         if (spec.platform == TargetPlatform.linux)
           'autoSystemDnsToGateway': true,
         if (spec.platform == TargetPlatform.windows)
-          'autoSystemWfpBlockLeak': ['dns'],
+          // Besides DNS, block an IP version that has no route into the
+          // tunnel (IPv6 when it is switched off), so that it cannot leak.
+          'autoSystemWfpBlockLeak': ['dns', 'misconfigtun'],
       },
     },
     'sniffing': _sniffing(o, fakeDns: fakeDns),

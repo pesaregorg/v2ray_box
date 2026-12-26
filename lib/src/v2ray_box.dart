@@ -111,7 +111,7 @@ class V2rayBox {
       _options = ConfigOptions.fromJson(saved);
     }
     _engine = CoreEngine.fromString(await _platform.readSetting('core_engine'));
-    _mode = VpnMode.fromString(await _platform.readSetting('service_mode'));
+    _mode = await getServiceMode();
     _dataDirectory = await _platform.getDataDirectory();
 
     final session = _decodeObject(await _platform.getSession());
@@ -141,8 +141,20 @@ class V2rayBox {
   }
 
   /// Whether connections use a device-wide tunnel or only local ports.
-  Future<VpnMode> getServiceMode() async =>
-      VpnMode.fromString(await _platform.readSetting('service_mode'));
+  ///
+  /// Until [setServiceMode] is called, this is [VpnMode.vpn] on Android and
+  /// iOS and [VpnMode.proxy] on macOS, Windows and Linux, where VPN mode asks
+  /// for an administrator's password on every connect.
+  Future<VpnMode> getServiceMode() async {
+    final saved = await _platform.readSetting('service_mode');
+    if (saved != null) return VpnMode.fromString(saved);
+    return const {
+          TargetPlatform.android,
+          TargetPlatform.iOS,
+        }.contains(defaultTargetPlatform)
+        ? VpnMode.vpn
+        : VpnMode.proxy;
+  }
 
   /// Saves the mode to use from the next connection on.
   Future<void> setServiceMode(VpnMode mode) async {
@@ -567,16 +579,10 @@ class V2rayBox {
         await _platform.getStatus() != VpnStatus.started) {
       return null;
     }
-    final port = buildStartRequest(connection).localProxy.anyHttpPort;
+    final local = buildStartRequest(connection).localProxy;
+    final port = local.anyHttpPort;
     if (port == 0) return null;
-    final o = connection.options;
-    return connection.rawConfig != null
-        ? localProxy(port)
-        : localProxy(
-            port,
-            username: o.proxyUsername,
-            password: o.proxyPassword,
-          );
+    return localProxy(port, username: local.username, password: local.password);
   }
 
   // ---------------------------------------------------------- outbound groups

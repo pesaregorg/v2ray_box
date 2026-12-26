@@ -18,6 +18,7 @@ class VpnStats {
   /// Total downloaded bytes
   final int downlinkTotal;
 
+  /// Creates a traffic sample.
   const VpnStats({
     this.connectionsIn = 0,
     this.connectionsOut = 0,
@@ -27,6 +28,7 @@ class VpnStats {
     this.downlinkTotal = 0,
   });
 
+  /// Reads an event of the stats channel.
   factory VpnStats.fromJson(Map<String, dynamic> json) {
     return VpnStats(
       connectionsIn: (json['connections-in'] as num?)?.toInt() ?? 0,
