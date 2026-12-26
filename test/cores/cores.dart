@@ -8,9 +8,10 @@ import 'dart:io';
 
 import 'package:v2ray_box/v2ray_box.dart';
 
+// Absolute, because the cores are started with their own working directory.
 final _directory = Directory(
   Platform.environment['V2RAY_BOX_CORES_DIR'] ?? '.cores/darwin-arm64',
-);
+).absolute;
 
 String corePath(CoreEngine engine) =>
     '${_directory.path}/${engine == CoreEngine.xray ? 'xray' : 'sing-box'}';
