@@ -150,6 +150,17 @@ A profile that the selected core cannot run fails in Dart with
 `V2rayBoxException('unsupported', ...)` that names the other core, before
 anything reaches the platform.
 
+Added after the platforms were merged (2026-12-26):
+
+- `getActiveConnection()` describes what runs (core, mode, name, profiles,
+  group, local ports with the numbers chosen for port 0, start time). It needs
+  nothing new from a platform: the start time travels in the `session` JSON
+  that a platform already stores and returns from `get_session`.
+- `CoreEngine.ofConfig(json)` is the one rule that tells the cores' own
+  configurations apart; `connectWithJson` and `checkConfigJson` use it.
+- The saved mode defaults to `vpn` on Android and iOS and to `proxy` on macOS,
+  Windows and Linux, where VPN mode asks for an administrator's password.
+
 ## 4. Platform contract
 
 `V2rayBoxPlatform` (`lib/src/platform/v2ray_box_platform.dart`) is the single
