@@ -1,0 +1,8 @@
+#!/bin/sh
+# Stands in for systemd-resolved, which a container does not have: points
+# resolv.conf at the server that Xray asks for.
+echo "resolvectl $*" >>/tmp/resolvectl.log
+case $1 in
+  dns) cp /etc/resolv.conf /tmp/resolv.bak; echo "nameserver $3" >/etc/resolv.conf ;;
+  revert) cat /tmp/resolv.bak >/etc/resolv.conf ;;
+esac
