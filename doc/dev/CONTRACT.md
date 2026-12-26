@@ -318,8 +318,9 @@ must not need any geo file: LAN bypass uses literal CIDR lists.
 
 - Xray: libXray AAR in-process, `Invoke` JSON API version 3 (`runXray`,
   `stopXray`, `testXray`, `xrayVersion`), `RegisterDialerController` for
-  `VpnService.protect`. The AAR stays `compileOnly`; its absence at runtime is
-  `core_missing`, not a crash.
+  `VpnService.protect`. The AAR is bound by reflection, so the plugin compiles
+  and runs with or without it; its absence at runtime is `core_missing`, not a
+  crash.
 - sing-box: `libsingbox.so` executable from `nativeLibraryDir`, run with
   `run -c stdin -D <data dir>/singbox`; stdout and stderr feed the log buffer.
   The app's own package is excluded from the VPN, so the child's sockets
@@ -333,7 +334,13 @@ must not need any geo file: LAN bypass uses literal CIDR lists.
   receiver and Quick Settings tile (both opt-in through `AndroidOptions`),
   always-on VPN support, reconnect on network change, speed in notification.
 - `QUERY_ALL_PACKAGES` is not declared by the plugin (Play policy review);
-  apps that want the full installed-app list declare it themselves.
+  apps that want the full installed-app list declare it themselves. A launcher
+  `<queries>` entry makes every app with a launcher icon visible without it.
+- As built: one service class (`V2rayBoxService`) covers VPN and proxy-only
+  mode. `validate_config` for Xray answers `busy` while an auxiliary Xray
+  instance runs. `AndroidOptions.askNotificationPermission` (default true) asks
+  for the notification permission on Android 13+ when a connection starts.
+  Details and the app setup steps: `doc/dev/handoff-android.md`.
 
 ### 6.2 iOS (`ios/`)
 
