@@ -19,6 +19,7 @@ import 'v2ray_box_platform.dart';
 /// `doc/dev/CONTRACT.md`.
 class MethodChannelV2rayBox extends V2rayBoxPlatform {
   @visibleForTesting
+  /// The channel that carries the method calls.
   final methodChannel = const MethodChannel('v2ray_box');
 
   static const _status = EventChannel('v2ray_box/status');

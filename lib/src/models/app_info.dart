@@ -15,6 +15,7 @@ class AppInfo {
   /// Whether this app is selected for per-app proxy
   bool isSelected;
 
+  /// Creates the description of an installed app.
   AppInfo({
     required this.packageName,
     required this.name,
@@ -23,6 +24,7 @@ class AppInfo {
     this.isSelected = false,
   });
 
+  /// Reads an entry of the platform's installed-app list.
   factory AppInfo.fromJson(Map<String, dynamic> json) {
     return AppInfo(
       packageName: json['package-name'] as String,
@@ -31,6 +33,7 @@ class AppInfo {
     );
   }
 
+  /// The inverse of [AppInfo.fromJson].
   Map<String, dynamic> toJson() {
     return {
       'package-name': packageName,

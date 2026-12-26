@@ -1,10 +1,12 @@
 /// Thrown when the plugin cannot carry out a request.
 class V2rayBoxException implements Exception {
+  /// Creates an error with one of the [V2rayBoxErrorCode] values.
   const V2rayBoxException(this.code, [this.message]);
 
   /// A stable identifier; see [V2rayBoxErrorCode].
   final String code;
 
+  /// Detail for a developer or a log, usually the core's or the system's own words.
   final String? message;
 
   @override

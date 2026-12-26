@@ -19,6 +19,7 @@ import 'method_channel_v2ray_box.dart';
 ///
 /// Every method throws `V2rayBoxException` on failure.
 abstract class V2rayBoxPlatform extends PlatformInterface {
+  /// Platform implementations extend this class and call this constructor.
   V2rayBoxPlatform() : super(token: _token);
 
   static final Object _token = Object();
@@ -43,15 +44,19 @@ abstract class V2rayBoxPlatform extends PlatformInterface {
   /// [watchAlerts].
   Future<void> start(StartRequest request);
 
+  /// Stops the connection. Does nothing when there is none.
   Future<void> stop();
 
+  /// The current state of the connection.
   Future<VpnStatus> getStatus();
 
   /// The [StartRequest.session] of the running connection, or of the last one.
   Future<String?> getSession();
 
+  /// Whether a VPN connection can start without asking the user.
   Future<bool> checkVpnPermission();
 
+  /// Asks the user for the VPN permission. Completes with true once it is granted.
   Future<bool> requestVpnPermission();
 
   /// Starts a second, independent core instance that never touches the tunnel
@@ -59,12 +64,14 @@ abstract class V2rayBoxPlatform extends PlatformInterface {
   /// at a time. Returns a handle for [stopAuxCore].
   Future<int> startAuxCore(CoreEngine engine, String config);
 
+  /// Stops the auxiliary core that [startAuxCore] returned [handle] for.
   Future<void> stopAuxCore(int handle);
 
   /// Asks the core to check [config]. Returns an empty string when valid,
   /// otherwise the core's error text.
   Future<String> validateConfig(CoreEngine engine, String config);
 
+  /// Which cores are available, their versions and what the platform can do.
   Future<CoreInfo> getCoreInfo();
 
   /// A private, writable directory that both the app and the running core can
@@ -72,13 +79,16 @@ abstract class V2rayBoxPlatform extends PlatformInterface {
   /// directory.
   Future<String> getDataDirectory();
 
+  /// Traffic of all connections since the last reset, kept across restarts.
   Future<TotalTraffic> getTotalTraffic();
 
+  /// Sets the totals of [getTotalTraffic] back to zero.
   Future<void> resetTotalTraffic();
 
   /// The most recent log lines, oldest first.
   Future<List<String>> getLogs();
 
+  /// Empties the log buffer.
   Future<void> clearLogs();
 
   /// Android only; empty elsewhere.
@@ -99,7 +109,9 @@ abstract class V2rayBoxPlatform extends PlatformInterface {
   /// Emits about once per second while connected.
   Stream<VpnStats> watchStats();
 
+  /// Emits the problems met while starting or running a connection.
   Stream<VpnAlert> watchAlerts();
 
+  /// Emits log lines as they are produced.
   Stream<LogEntry> watchLogs();
 }
