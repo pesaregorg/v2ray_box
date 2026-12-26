@@ -140,9 +140,9 @@ dart run v2ray_box:setup android # or ios, macos, windows, linux
 On every platform, `--core xray` or `--core sing-box` selects one core. Without
 it, you get both. `dart run v2ray_box:setup --help` prints all options.
 
-Run the tool again after every upgrade of the package. The files it creates are
-large and belong to one computer, so run it on every computer that builds the
-app, also on a build server.
+Run the tool again after every upgrade of the package. The core files are large
+and do not belong in Git, so run the tool on every computer that builds the app,
+also on a build server.
 
 For Android and iOS, the tool runs Bash scripts. They were run on macOS only.
 Options after `--` are passed on to these scripts. Without `--core`, both scripts
@@ -839,7 +839,9 @@ try {
 On Android, ask for the VPN permission before a connection in VPN mode. Without
 it, `connect` fails with `permission_denied`. Proxy mode does not need it. iOS
 shows its dialog when you ask, or at the first connection. It also needs the
-permission in proxy mode.
+permission in proxy mode. On desktop, both methods always return `true`. The
+system asks for administrator rights when a connection in VPN mode starts, and a
+refusal arrives as the alert `elevation_denied`.
 
 `connect` returns when the platform has accepted the request, not when the
 connection is up. Watch the status for the result, and the alerts for a failure
@@ -900,7 +902,18 @@ It does not change anything else, with one exception: on Android, the `tun` inbo
 sing-box configuration is removed, because a child process cannot open it. The
 DNS and routing parts of `ConfigOptions` do not apply to your configuration.
 
-For a sing-box configuration on Android, note two things:
+The login from `proxyUsername` and `proxyPassword` applies only to a local port
+that the package adds. An inbound in your configuration keeps its own settings.
+The package does not know the login of such an inbound:
+
+- `pingConnected`, and downloads through the connection, do not work if your
+  inbound requires a login.
+- On Android with sing-box in VPN mode, the tunnel sends its traffic to your
+  SOCKS or mixed inbound. This inbound must not require a login.
+- On desktop, set `ConfigOptions.systemProxy` to `false` if your inbound requires
+  a login.
+
+For a sing-box configuration on Android, note two more things:
 
 - The DNS server type `local` does not work in a child process. Use a server
   with an address, such as `{"type": "udp", "server": "1.1.1.1"}`.
@@ -936,6 +949,9 @@ if (await box.getStatus() == VpnStatus.started) {
 }
 ```
 
+On desktop, the connection ends together with the app. The last connection is
+saved, so `restart` can start it again after the next `initialize`.
+
 <a id="observation"></a>
 ## 11. Status, traffic, alerts and logs
 
@@ -963,7 +979,9 @@ and `connectionsOut` stay 0 on platforms and cores that do not report them.
 
 `getTotalTraffic` returns the traffic of all connections since the last
 `resetTotalTraffic`. If the system ends the process, up to 10 seconds of traffic
-are not counted on Android, and up to 60 seconds on iOS.
+are not counted on Android, up to 60 seconds on iOS, and up to 30 seconds on
+desktop. With VLESS, Xray does not count the header of a request, so small
+requests can show 0 bytes up.
 
 **Logs.** `getLogs` returns the last lines, at most 500. `clearLogs` empties
 the log. The live stream then sends one entry with `cleared` set to `true`.
@@ -981,7 +999,7 @@ message is usually the text of the core. The names are in `VpnAlertType`:
 | `core_crashed` | The core ended during a connection | Offer to connect again |
 | `revoked` | Another VPN app took over, or the user withdrew the VPN in the system settings (Android) | Show it as disconnected |
 | `elevation_denied` | The user refused administrator rights (desktop, VPN mode) | Offer proxy mode |
-| `unknown` | An alert without a known name | Show the message |
+| `unknown` | An alert without a known name. On Linux and in the macOS App Sandbox also: the system proxy cannot be set, but the connection works | Show the message |
 
 <a id="errors"></a>
 ## 12. Errors
@@ -996,7 +1014,7 @@ Methods that act throw `V2rayBoxException`. `code` is one of the constants in
 | `permission_denied` | The VPN permission is missing |
 | `invalid_config` | A link, an option or a configuration is not valid, or geo data is missing |
 | `start_failed` | The core or the tunnel did not start, or there is no connection |
-| `elevation_denied` | The user refused administrator rights (desktop, VPN mode) |
+| `elevation_denied` | The user refused administrator rights (desktop, VPN mode). Arrives as an alert |
 | `busy` | The one place for a second core is in use |
 | `network` | A download failed: a subscription or geo data |
 
@@ -1045,9 +1063,11 @@ TUIC, WireGuard, mKCP, QUIC, and MASQUE or Naive over QUIC.
 |---|---|
 | Android | With each core that is in the app |
 | iOS | With sing-box, after the [optional step](#ios-aux-core). Otherwise TCP only |
-| Desktop | See [section 6](#desktop-setup) |
+| Desktop | With each core that is in the app |
 
-<!-- DESKTOP: replace the desktop row above. -->
+On desktop in VPN mode, the test requests of Xray probably go through the running
+connection, and the delay then includes it. This was not checked. sing-box tests
+bind to the network interface instead.
 
 `pingConnected` measures one request through the running connection. It returns
 -1 when there is none. `ConfigOptions.connectionTestUrl` is the address that all
@@ -1117,9 +1137,28 @@ await box.restart(); // only when connected
 | `connectionTestUrl` | `https://www.gstatic.com/generate_204` | both | Address for delay tests and `urlTest` groups. sing-box groups need `https` |
 | `connectionTestInterval` | 10 minutes | both | How often a group tests its servers |
 
-When IPv6 is off, Android blocks IPv6 traffic in VPN mode. On iOS with Xray, the
-tunnel takes IPv6 traffic and refuses it. On iOS with sing-box, this depends on
-sing-box and has not been tested.
+**IPv6 traffic in VPN mode.** With `Ipv6Mode.disable`, the default, only IPv4 goes
+through the tunnel. What happens to IPv6 traffic depends on the platform:
+
+| Platform | Xray | sing-box |
+|---|---|---|
+| Android | Blocked by Android | Blocked by Android |
+| iOS | Enters the tunnel and is refused there | Depends on sing-box |
+| macOS | **Goes around the tunnel** | **Goes around the tunnel** |
+| Windows | **Goes around the tunnel** | Blocked while `TunOptions.strictRoute` is on (default) |
+| Linux | **Goes around the tunnel** | Blocked while `TunOptions.strictRoute` is on (default) |
+
+The rows for iOS and desktop come from the source code and the documentation of
+the cores. They have not been tested. "Goes around the tunnel" means that on a
+network with IPv6, websites can see the real IPv6 address of the user. For VPN
+mode on desktop, choose `Ipv6Mode.preferIpv4`, so that IPv6 goes through the
+tunnel as well:
+
+```dart
+await box.setConfigOptions(
+  box.configOptions.copyWith(ipv6Mode: Ipv6Mode.preferIpv4),
+);
+```
 
 ### Local ports and sharing
 
@@ -1129,7 +1168,7 @@ sing-box and has not been tested.
 | `httpPort` | `2081` | Xray | HTTP proxy port |
 | `allowLan` | `false` | both | Open the ports for other devices in the network |
 | `proxyUsername`, `proxyPassword` | empty | both | Login for the ports |
-| `systemProxy` | `true` | both | Desktop, proxy mode: set the proxy of the operating system during a connection |
+| `systemProxy` | `true` | both | Desktop, proxy mode: set the proxy of the operating system during a connection. Cannot be combined with `proxyUsername` |
 
 The value 0 selects a free port for each connection.
 
@@ -1142,9 +1181,15 @@ await box.setConfigOptions(
     allowLan: true,
     proxyUsername: 'user',
     proxyPassword: 'a long password',
+    systemProxy: false, // needed on desktop in proxy mode
   ),
 );
 ```
+
+On desktop in proxy mode, a login and `systemProxy` exclude each other, because
+operating systems do not pass such a login on reliably. `systemProxy` is on by
+default. With both, the connect methods throw `unsupported`. If you set it to
+`false`, programs must be pointed at the local ports by hand.
 
 ### Routing
 
@@ -1200,7 +1245,7 @@ A rule matches when a domain or an address matches. Ports, network and protocols
 narrow it further.
 
 In VPN mode, `bypassLan` keeps private addresses out of the tunnel on Android
-and iOS, so the core never sees this traffic. Set it to `false` if your own
+and iOS, with both cores, so the core never sees this traffic. Set it to `false` if your own
 rules must apply to private addresses.
 
 To clear `directRegion` with `copyWith`, pass an empty text.
@@ -1270,7 +1315,7 @@ For other servers, the option has no effect.
 |---|---|---|---|
 | `mtu` | `1500` | both | Packet size of the tunnel |
 | `stack` | `TunStack.mixed` | sing-box | `mixed`, `system` or `gvisor`. No effect on Android |
-| `strictRoute` | `true` | sing-box, desktop | Stop traffic from passing around the tunnel |
+| `strictRoute` | `true` | sing-box, on Windows and Linux | Stop traffic from passing around the tunnel |
 
 <a id="per-app-proxy"></a>
 ## 16. Per-app proxy
@@ -1308,7 +1353,10 @@ the tunnel, and the log says so.
 domains and addresses. The default options do not need them.
 
 **Xray** reads two files, `geoip.dat` and `geosite.dat`. Download them before you connect
-with such an option. Otherwise the connection fails with `invalid_config`.
+with such an option. Otherwise the connection fails with `invalid_config`. On
+desktop, the official release of Xray contains both files, and `initialize`
+installs them if there are none yet. There, `update` is only needed for newer
+files.
 
 ```dart
 if (!await box.geoAssets.isInstalled()) {
@@ -1367,6 +1415,7 @@ for (final group in await box.getOutboundGroups()) {
 }
 ```
 
+`urlTestGroup` returns when the new delays are stored.
 The group that `connectProfiles` creates has the tag `proxy`. A delay of -1
 means that there is no result.
 
@@ -1426,16 +1475,48 @@ Remember that none of this has run on a device yet; see
 
 ### Desktop
 
-<!-- DESKTOP: complete after the desktop hand-off. -->
+See [section 2](#platform-status) for what has run. On Windows, nothing in this
+list has been tested.
 
-This part is not finished in this version of the guide. The design is:
+- **The connection ends with the app.** A core never outlives the app, also when
+  the app crashes or is killed.
+- **System settings come back.** The package restores the system proxy, and on
+  macOS the DNS servers, when the connection ends and when the app is killed.
+  After a power failure, the next `initialize` restores them.
+- **VPN mode needs administrator rights.** The system asks for them on every
+  connect, every `restart` and every change of the server, because each one starts
+  a new core. There is no prompt when the app itself runs as root or
+  administrator, or on Linux when the core
+  [has the right](#linux-setup) to create a tunnel.
 
-- In proxy mode, the package sets the proxy of the operating system during a
-  connection and restores the earlier setting afterwards. Set
-  `ConfigOptions.systemProxy` to `false` to switch this off.
-- In VPN mode, the core needs administrator rights to create the tunnel. The
-  system asks the user. If the user refuses, the code is `elevation_denied`.
-  Automated tests cannot answer this prompt.
+  | System | Prompt |
+  |---|---|
+  | macOS | Password dialog. `DesktopOptions.elevationPrompt` sets the text |
+  | Windows | User Account Control |
+  | Linux | `pkexec` |
+
+  If the user refuses, your app gets the alert `elevation_denied`, and the status
+  returns to `stopped`. Automated tests cannot answer the prompt.
+- **System proxy.** In proxy mode, the package sets the proxy of the operating
+  system during a connection. Only programs that follow this setting use the
+  proxy. Set `ConfigOptions.systemProxy` to `false` to switch this off.
+
+  | System | What is changed |
+  |---|---|
+  | macOS | The proxy settings of all network services, such as Wi-Fi and Ethernet |
+  | Windows | The proxy settings of the current user |
+  | Linux | The proxy settings of GNOME (`gsettings`) and of KDE 5 and 6 (`kwriteconfig`) |
+
+- **Linux without the settings of GNOME or KDE.** The capability
+  `PlatformCapability.systemProxy` is missing. The connection starts, and an alert
+  of the type `unknown` says that the system proxy was not set. Programs must be
+  pointed at the local ports by hand.
+- **macOS, DNS.** In VPN mode, the package sets the DNS servers of all network
+  services during the connection. Otherwise requests to a DNS server in the local
+  network would not enter the tunnel.
+- **macOS, limits of the system proxy.** While another VPN is connected, macOS
+  uses the proxy settings of that VPN, and the system proxy has no effect. If the
+  earlier proxy had a password, it comes back without the password.
 
 <a id="security"></a>
 ## 20. Security
@@ -1446,9 +1527,19 @@ This part is not finished in this version of the guide. The design is:
 |---|---|---|
 | Android | Private app storage that is never part of a backup (`noBackupFilesDir/v2ray_box`) | The same folder |
 | iOS | App Group container, marked as excluded from backups, readable after the first unlock of the device | The same folder |
+| macOS, Windows, Linux | `settings.json` in the data folder. On macOS and Linux, only the user can read this file | The same file |
 
-<!-- DESKTOP: add the desktop rows to the table above, and the temporary
-configuration file of VPN mode. -->
+The data folder on desktop, where `<app>` is the name of the executable of your
+app:
+
+| System | Folder |
+|---|---|
+| macOS | `~/Library/Application Support/<app>/v2ray_box` |
+| Windows | `%LOCALAPPDATA%\<app>\v2ray_box` |
+| Linux | `$XDG_DATA_HOME/<app>/v2ray_box`, or `~/.local/share/<app>/v2ray_box` |
+
+`DesktopOptions.dataDirectory` selects another folder. On Windows, choose one that
+other users cannot read, because the package relies on the folder there.
 
 - The last connection is stored so that a start without your app works: after
   boot, from the tile, with always-on VPN, on demand, or from the Settings app.
@@ -1458,6 +1549,10 @@ configuration file of VPN mode. -->
   the App Group.
 - On Android, configurations reach the core through memory and are not written
   to a file for it.
+- On desktop, the same is true, with one exception: when the core starts with
+  administrator rights, the configuration is written to a private file in the
+  folder `run` of the data folder. The file is deleted as soon as the core runs.
+- On desktop, the data folder is not excluded from backups.
 
 ### Issue #7 in version 1.x
 
@@ -1473,11 +1568,15 @@ the servers.
 - Do not log links, profiles as JSON, or configurations. They contain
   credentials. At the levels `info` and `debug`, the core log can also show visited
   addresses.
-- Set a user name and a password when you use `allowLan`.
+- For VPN mode on desktop, set `ipv6Mode` to `Ipv6Mode.preferIpv4`. With the
+  default, IPv6 traffic can go around the tunnel and show the real address of the
+  user. See the table in [section 15](#configuration-options).
+- Set a user name and a password when you use `allowLan`. On desktop in proxy
+  mode, this also needs `systemProxy: false`.
 - Treat links with `insecure=1` with care. They switch off the check that
   protects against a false server.
 - The local ports can be used by every app on the device. If that is a problem,
-  set a user name and a password.
+  set a user name and a password, with the same limit on desktop.
 
 <a id="troubleshooting"></a>
 ## 21. Troubleshooting
@@ -1547,7 +1646,40 @@ sizes in [section 4](#android-setup) and [section 5](#ios-setup).
 **`checkConfigJson` throws an error with the code `busy` on Android.**
 A delay test with Xray is running. Try again when it has finished.
 
-<!-- DESKTOP: add desktop problems here. -->
+**`core_missing` on desktop.**
+Run `dart run v2ray_box:setup` for the platform and build the app again. The build
+prints a warning when the cores are missing. The official sing-box does not start
+on Linux systems without glibc, such as Alpine.
+
+**VPN mode throws `unsupported` on macOS.**
+The App Sandbox is on. Use proxy mode, or switch the sandbox off; see
+[section 6](#macos-setup).
+
+**`connect` throws `unsupported` in proxy mode on desktop.**
+The options have a login for the local ports, and `systemProxy` is on. Set
+`systemProxy` to `false`, or remove the login.
+
+**The connection fails on desktop with a message that a port is in use.**
+Another program uses the port. Select another number, or set `socksPort` and
+`httpPort` to 0.
+
+**In VPN mode on desktop, a website shows the real IPv6 address of the user.**
+With the default options, IPv6 can go around the tunnel. Set `ipv6Mode` to
+`Ipv6Mode.preferIpv4`; see [section 15](#configuration-options).
+
+**Xray does not start in VPN mode on Linux.**
+If the message names systemd-resolved, the program `resolvectl` is missing or does
+not work. Install systemd-resolved, or use sing-box.
+
+**VPN mode on Linux fails, and no password prompt appears.**
+Install the package with `pkexec` (`polkit` or `policykit-1`). The desktop session
+also needs a polkit agent that shows the prompt. As an alternative, use `setcap`;
+see [section 6](#linux-setup).
+
+**On Linux, programs do not use the proxy.**
+The package can set the system proxy for GNOME and KDE only, and some programs do
+not follow this setting. Enter the address `127.0.0.1` and the local port in the
+settings of the program, or use VPN mode.
 
 **A server with an international domain name does not connect.**
 Such names are passed on as written. Use the form that starts with `xn--`.
@@ -1627,9 +1759,9 @@ These methods still work, but are deprecated:
    `com.example.v2ray_box.bg.ProxyService` from your manifest.
 2. Remove the permissions that you copied for 1.x, `usesCleartextTraffic`, and
    `QUERY_ALL_PACKAGES` if your app does not need it.
-3. Build `libxray.aar` and `libsingbox.so` again with the scripts in
-   `scripts/android/`. They were in `example/scripts/` before, and they now
-   build fixed versions by default.
+3. Build `libxray.aar` and `libsingbox.so` again with
+   `dart run v2ray_box:setup android`. It replaces the scripts that you copied
+   from `example/scripts/`, and it builds fixed versions by default.
 
 ### iOS project
 
@@ -1640,12 +1772,18 @@ These methods still work, but are deprecated:
    symbolic links.
 4. Replace the key `AppGroupIdentifier` in the extension with `V2rayBoxAppGroup`
    in the `Info.plist` of the app. The keychain group is no longer needed.
-5. Build the frameworks again with the scripts in `scripts/apple/`. The options
-   `--apple-tool` and `--singbox-apple-dir` no longer exist.
+5. Build the frameworks again with `dart run v2ray_box:setup ios`. The script
+   options `--apple-tool` and `--singbox-apple-dir` no longer exist.
 
 ### macOS project
 
-<!-- DESKTOP: complete after the desktop hand-off. -->
+1. Remove the executables that you placed in `macos/Frameworks/`.
+2. Run `dart run v2ray_box:setup macos` and commit the changed Xcode project; see
+   [section 6](#macos-setup).
+3. Remove the Network Extensions entitlement and the packet tunnel target, if you
+   added them for 1.x.
+4. Select the mode. Version 1.x had only proxy mode on macOS. In 2.0, the default
+   is VPN mode, which asks for an administrator password. To keep the behaviour of
+   1.x, call `setServiceMode(VpnMode.proxy)`.
 
-Version 2.0 has a new desktop implementation in Dart. The steps follow with the
-desktop section of this guide.
+Windows and Linux are new in 2.0.
