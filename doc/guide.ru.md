@@ -1,4 +1,4 @@
-English | [فارسی](guide.fa.md) | [Русский](guide.ru.md) | [中文](guide.zh.md)
+[English](guide.md) | [فارسی](guide.fa.md) | Русский | [中文](guide.zh.md)
 
 # Руководство по v2ray_box
 
