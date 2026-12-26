@@ -24,7 +24,7 @@ allprojects {
 apply plugin: "com.android.library"
 // Android Gradle Plugin 9 brings its own Kotlin support.
 if (project.extensions.findByName("kotlin") == null) {
-    apply plugin: "kotlin-android"
+    project.pluginManager.apply("kotlin-android")
 }
 
 android {

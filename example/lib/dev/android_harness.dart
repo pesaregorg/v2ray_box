@@ -1,5 +1,5 @@
 // Development only: exposes the platform boundary over HTTP so that a script
-// on the host can drive it. See tool/android_e2e.py.
+// on the host can drive it. See scripts/android/e2e.py.
 //
 //   flutter run -t lib/dev/android_harness.dart
 //   adb forward tcp:9999 tcp:9999
