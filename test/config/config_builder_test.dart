@@ -182,6 +182,56 @@ void main() {
     expect(nameOf({'name': 'mine'}), 'mine');
   });
 
+  test('a raw config: the login guards only a port this package added', () {
+    const options = ConfigOptions(proxyUsername: 'u', proxyPassword: 'p');
+    StartRequest raw(CoreEngine engine, List<Object> inbounds) => _build(
+      engine,
+      TargetPlatform.android,
+      vpn,
+      options: options,
+      rawConfig: jsonEncode({
+        'inbounds': inbounds,
+        'outbounds': [
+          engine == xray
+              ? {'protocol': 'socks', 'tag': 'x'}
+              : {
+                  'type': 'socks',
+                  'tag': 'x',
+                  'server': 'a.b',
+                  'server_port': 1,
+                },
+        ],
+      }),
+    );
+    Map<dynamic, dynamic> bridgeServer(StartRequest r) =>
+        (((jsonDecode(r.bridgeConfig!) as Map)['outbounds'] as List).single
+                as Map)['settings']
+            as Map;
+
+    for (final engine in CoreEngine.values) {
+      final added = raw(engine, []);
+      expect(added.localProxy.username, 'u');
+      expect(added.localProxy.password, 'p');
+    }
+    final bridged = raw(singbox, []);
+    expect(bridgeServer(bridged)['user'], 'u');
+    expect(bridgeServer(bridged)['pass'], 'p');
+    expect(bridgeServer(bridged)['port'], bridged.localProxy.anySocksPort);
+
+    final own = raw(singbox, [
+      {'type': 'mixed', 'listen': '127.0.0.1', 'listen_port': 1234},
+    ]);
+    expect(own.localProxy.username, isEmpty);
+    expect(bridgeServer(own), isNot(contains('user')));
+    expect(bridgeServer(own)['port'], 1234);
+    expect(
+      raw(xray, [
+        {'protocol': 'socks', 'port': 1234},
+      ]).localProxy.username,
+      isEmpty,
+    );
+  });
+
   test('default options need no geo data and no system resolver', () {
     expect(const RoutingOptions().needsGeoData, isFalse);
     for (final engine in CoreEngine.values) {
