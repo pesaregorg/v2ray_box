@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_theme.dart';
@@ -130,11 +132,13 @@ Future<T?> showSheet<T>(BuildContext context, Widget child) {
     isScrollControlled: true,
     useSafeArea: true,
     builder: (context) => Padding(
+      // iOS reports a keyboard inset below zero for a few frames while the
+      // keyboard closes, and a negative padding is an error.
       padding: EdgeInsetsDirectional.fromSTEB(
         20,
         0,
         20,
-        20 + MediaQuery.viewInsetsOf(context).bottom,
+        20 + math.max(0, MediaQuery.viewInsetsOf(context).bottom),
       ),
       child: SafeArea(top: false, child: SingleChildScrollView(child: child)),
     ),

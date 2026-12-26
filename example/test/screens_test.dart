@@ -215,6 +215,17 @@ void main() {
     expect(find.text('The core stopped: exit code 2'), findsOneWidget);
   });
 
+  testWidgets('a sheet survives the keyboard inset iOS reports below zero', (
+    tester,
+  ) async {
+    await open(tester, FakePlatform());
+    await tester.tap(find.text('Add server').first);
+    await tester.pumpAndSettle();
+    tester.view.viewInsets = const FakeViewPadding(bottom: -30);
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('chooses apps for the tunnel', (tester) async {
     final platform = FakePlatform();
     await open(tester, platform, size: desktop);
