@@ -28,7 +28,7 @@ The [migration section](https://github.com/pesaregorg/v2ray_box/blob/main/doc/gu
 
 * The native package is `io.github.pesaregorg.v2ray_box`. Remove the `com.example.v2ray_box` services and the copied permissions from your manifest; the plugin declares its own.
 * `libxray.aar` from 1.x no longer works. Build it again.
-* The build scripts moved from `example/scripts/` to `scripts/android/` and build pinned versions by default.
+* `dart run v2ray_box:setup android` builds the cores at pinned versions. It replaces the scripts in `example/scripts/`.
 * The plugin does not need `QUERY_ALL_PACKAGES` or `usesCleartextTraffic`. Remove them unless your app needs them.
 
 **Breaking changes: iOS**
@@ -36,7 +36,13 @@ The [migration section](https://github.com/pesaregorg/v2ray_box/blob/main/doc/gu
 * The minimum version is iOS 15.0.
 * Each core has its own packet tunnel extension. Replace the 1.x extension and its `PacketTunnelProvider.swift`.
 * The app names its App Group with `V2rayBoxAppGroup` in `Info.plist` or with `IosOptions.appGroup`. Remove `AppGroupIdentifier` from the extension.
-* The build scripts moved to `scripts/apple/`.
+* `dart run v2ray_box:setup ios` builds the cores and copies the extension sources. It replaces the scripts of 1.x.
+
+**Breaking changes: macOS**
+
+* `dart run v2ray_box:setup macos` adds the official core executables to the app. Remove the executables that you placed in `macos/Frameworks/`.
+* The default mode is VPN mode, as on the other platforms. Call `setServiceMode(VpnMode.proxy)` to keep the behaviour of 1.x.
+* No Network Extensions entitlement and no packet tunnel target is needed.
 
 **New: servers and configuration**
 
@@ -71,9 +77,10 @@ The [migration section](https://github.com/pesaregorg/v2ray_box/blob/main/doc/gu
 
 * Android: start after boot, Quick Settings tile, always-on VPN, reconnect after a network change, and speed in the notification.
 * iOS: proxy mode, `onDemand` and `killSwitch`. The tunnel has not yet run on a device.
-* Desktop: a new implementation in Dart for macOS, Windows and Linux that runs the official core executables.
-
-<!-- DESKTOP: check the desktop line above and the macOS line below after the desktop hand-off. -->
+* Windows and Linux are new, and macOS is rewritten: one implementation in Dart runs the official core executables, in proxy mode with the system proxy and in VPN mode.
+* Desktop: a core never outlives the app, and changed system settings are restored, also after the app was killed.
+* Desktop status: on macOS, only proxy mode has run. On Linux, both modes ran in a container. Nothing has run on Windows yet.
+* `dart run v2ray_box:setup <platform>` adds the cores to an app on every platform.
 
 **Fixes**
 
@@ -81,7 +88,7 @@ The [migration section](https://github.com/pesaregorg/v2ray_box/blob/main/doc/gu
 * Android: `connectWithJson` works with sing-box in VPN mode ([#5](https://github.com/pesaregorg/v2ray_box/issues/5)).
 * Android: created configurations no longer use the system resolver, which does not work in the sing-box child process ([#5](https://github.com/pesaregorg/v2ray_box/issues/5)).
 * Traffic readings stop when the connection ends ([#5](https://github.com/pesaregorg/v2ray_box/issues/5)).
-* macOS: VPN mode with a TUN device, for which the core is started with administrator rights. It has not been run with a real elevation prompt ([#6](https://github.com/pesaregorg/v2ray_box/issues/6)).
+* macOS: VPN mode with a TUN device, for which the core is started with administrator rights. It has not yet run on macOS, because the test needs an administrator password; the same VPN mode carried traffic on Linux ([#6](https://github.com/pesaregorg/v2ray_box/issues/6)).
 * Android: configurations are no longer written to external app storage. The first `initialize` deletes the files that 1.x left there ([#7](https://github.com/pesaregorg/v2ray_box/issues/7)).
 
 **Cores**

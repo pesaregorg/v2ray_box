@@ -31,16 +31,18 @@ Upgrading from 1.x? Version 2.0 has breaking changes. See the
 - Live speed, total traffic, typed alerts, and logs
 - Android: per-app proxy, start after boot, Quick Settings tile, always-on VPN
 - iOS: on-demand connection and kill switch
+- macOS, Windows, Linux: the system proxy is set during a connection and restored
+  afterwards
 
 ## Platforms
 
 | Platform | How the cores run | Status |
 |---|---|---|
 | Android 7.0+ | Xray inside the app process, sing-box as a child process | Ran end to end on one emulator (API 37, arm64); not yet on a physical device |
-| iOS 15.0+ | One packet tunnel extension per core | Compiles; the tunnel has not yet run on a device |
-| macOS, Windows, Linux | Official core executables as child processes | In progress |
-
-<!-- DESKTOP: update the last row after the desktop hand-off. -->
+| iOS 15.0+ | One packet tunnel extension per core | Compiles, and the cores ran on the simulator; the tunnel has not yet run on a device |
+| macOS | Official core executables as child processes | Proxy mode ran end to end on one Mac (arm64); VPN mode has not yet run |
+| Windows | As on macOS | Not yet run |
+| Linux | As on macOS | Proxy and VPN mode ran end to end in a container (arm64); not yet in a desktop session |
 
 Version 2.0 is a rewrite. The [platform status](doc/guide.md#platform-status)
 in the guide says exactly what was run and what was not. Test your target
@@ -51,6 +53,7 @@ platforms before you release an app.
 - Flutter 3.38.0 or later, Dart 3.10.4 or later
 - Android: API 24 or later
 - iOS: 15.0 or later, a physical device, and a paid Apple developer account
+- macOS, Windows, Linux: administrator rights for VPN mode, but not for proxy mode
 
 ## Installation
 
@@ -60,16 +63,22 @@ flutter pub add v2ray_box
 
 ### The cores are not included
 
-You add the cores to your app. Scripts in this package build them at fixed
-versions.
+You add the cores to your app with a tool of this package, at fixed versions. Run
+it in the root folder of your app for each platform:
 
-- **Android.** Run two build scripts, then add two entries to
+```bash
+dart run v2ray_box:setup android # or ios, macos, windows, linux
+```
+
+- **Android.** The tool builds the cores. Then add two entries to
   `build.gradle.kts`. The manifest needs no change.
   [Android setup](doc/guide.md#android-setup)
-- **iOS.** Run the build scripts, add one packet tunnel extension target per
-  core in Xcode, and set up an App Group.
+- **iOS.** The tool builds the cores and copies the extension sources. Then add
+  one packet tunnel extension target per core in Xcode, and set up an App Group.
   [iOS setup](doc/guide.md#ios-setup)
-- **macOS, Windows, Linux.** The app needs the official executables.
+- **macOS, Windows, Linux.** The tool downloads the official executables and
+  changes the project so that the app contains them. On macOS, VPN mode and the
+  system proxy do not work in the App Sandbox.
   [Desktop setup](doc/guide.md#desktop-setup)
 
 An app may ship one core only.
@@ -202,7 +211,9 @@ credentials first.
 ## License
 
 [MIT](LICENSE). The cores have their own licences:
-[Xray-core](https://github.com/XTLS/Xray-core/blob/main/LICENSE),
-[sing-box](https://github.com/SagerNet/sing-box/blob/HEAD/LICENSE) and
-[libXray](https://github.com/XTLS/libXray/blob/main/LICENSE). Check them before
-you distribute an app.
+[Xray-core](https://github.com/XTLS/Xray-core/blob/main/LICENSE) (MPL-2.0),
+[sing-box](https://github.com/SagerNet/sing-box/blob/HEAD/LICENSE)
+(GPL-3.0-or-later) and
+[libXray](https://github.com/XTLS/libXray/blob/main/LICENSE). When you distribute
+an app with a core, you must comply with its licence; see
+[the guide](doc/guide.md#core-licences).

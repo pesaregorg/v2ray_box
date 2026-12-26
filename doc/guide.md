@@ -86,27 +86,29 @@ combinations that your app uses before you release it.
 
 Meaning of the status column:
 
-- **Emulator**: ran end to end, with traffic that arrived at a server.
+- **Emulator**: ran end to end on an Android emulator, with traffic that
+  arrived at a server.
+- **Mac**: the same, on one Mac.
+- **Container**: the same, in a Linux container.
 - **Parts**: some parts ran, but never the whole path.
-- **Not run**: the code is written and compiles, but it has never run on a
-  device.
-- **In progress**: not finished in this version of the guide.
+- **Not run**: the code is written, but this combination has never run.
 
 | Platform | Mode | Core | Status | Detail |
 |---|---|---|---|---|
-| Android | VPN | Xray | Emulator | One emulator: API 37, arm64. Not run: a physical device, an older Android version, x86_64, IPv6 inside the tunnel |
+| Android | VPN | Xray | Emulator | One emulator: API 37, arm64, 18 end-to-end checks. Not run: a physical device, an older Android version, x86_64, IPv6 inside the tunnel |
 | Android | VPN | sing-box | Emulator | As above |
 | Android | Proxy | both | Emulator | As above |
-| iOS | VPN | Xray | Not run | The core code ran on the simulator, outside the extension. The tunnel extension has never run |
+| iOS | VPN | Xray | Not run | The core code ran on the simulator, outside the extension. The example app builds with both extensions, but no extension has ever run |
 | iOS | VPN | sing-box | Not run | As above |
 | iOS | Proxy | both | Not run | Proxy mode uses the same extension. Only the core code ran, on the simulator |
 | iOS | Delay test and validation in the app | sing-box | Parts | Ran on the simulator, not on a device |
-| macOS | Proxy | both | In progress | Generated configurations carried traffic with the real cores on macOS, started by tests |
-| macOS | VPN | both | In progress | |
-| Windows | Proxy, VPN | both | In progress | |
-| Linux | Proxy, VPN | both | In progress | |
+| macOS | Proxy | both | Mac | arm64. Also ran as a release build with the bundled official executables. The system proxy was set and restored. Not run: an Intel Mac, a Developer ID signature, notarization |
+| macOS | VPN | both | Not run | The tunnel needs an administrator password, and no test has given one |
+| Windows | Proxy, VPN | both | Not run | Only unit tests, with a simulated system |
+| Linux | Proxy | both | Container | arm64. The proxy settings of GNOME and KDE 6 were set and restored. Not run: x86_64, a real desktop session |
+| Linux | VPN | both | Container | arm64. Ran as root, with file capabilities, and with `sudo`. Not run: x86_64, the prompt of `pkexec`, a real systemd-resolved, a real desktop session |
 
-<!-- DESKTOP: replace the desktop rows and the "In progress" entry after the desktop hand-off. -->
+IPv6 inside the tunnel has not been tested on any platform.
 
 The generated configurations were checked separately. For every protocol in
 [section 9](#protocol-support), except where the table says otherwise, a client
@@ -123,22 +125,33 @@ Requirements: Flutter 3.38.0 or later and Dart 3.10.4 or later.
 flutter pub add v2ray_box
 ```
 
-The cores are not part of the package. Each platform section below explains how
-to add them. The build scripts are in the `scripts` folder of the package. The
-commands in this guide use a variable for the package folder:
+The cores are not part of the package. You add them with a tool of the package.
+Run it in the root folder of your app, once for each platform of your app:
 
 ```bash
-export V2RAY_BOX=~/.pub-cache/hosted/pub.dev/v2ray_box-2.0.0
+dart run v2ray_box:setup android # or ios, macos, windows, linux
 ```
 
-The path is different when you set `PUB_CACHE`, or when you use a Git or path
-dependency. In that case, look up the `rootUri` of `v2ray_box` in
-`.dart_tool/package_config.json`. A clone of the repository at the same version
-works as well.
+| Platform | What the tool does |
+|---|---|
+| `android`, `ios` | Builds the cores from source code |
+| `macos`, `windows`, `linux` | Downloads the official releases of the cores and changes the project so that the app contains them |
 
-The scripts are Bash scripts and were run on macOS. Run them from the root folder of
-your app, or pass `--project-root <path>`. Every script prints its options with
-`--help`.
+On every platform, `--core xray` or `--core sing-box` selects one core. Without
+it, you get both. `dart run v2ray_box:setup --help` prints all options.
+
+Run the tool again after every upgrade of the package. The core files are large
+and do not belong in Git, so run the tool on every computer that builds the app,
+also on a build server.
+
+For Android and iOS, the tool runs Bash scripts. They were run on macOS only.
+Options after `--` are passed on to these scripts. Without `--core`, both scripts
+get them. An option that only one script knows therefore needs `--core`:
+
+```bash
+dart run v2ray_box:setup android -- --android-abis arm64-v8a
+dart run v2ray_box:setup android --core xray -- --libxray-ref v26.12.22
+```
 
 <a id="android-setup"></a>
 ## 4. Android setup
@@ -149,22 +162,23 @@ Minimum Android version: 7.0 (API 24).
    Android SDK with an NDK. Go downloads the exact toolchain version by itself.
 
    ```bash
-   bash "$V2RAY_BOX/scripts/android/build_android_libxray.sh"
-   bash "$V2RAY_BOX/scripts/android/build_android_libsingbox.sh"
+   dart run v2ray_box:setup android
    ```
 
-   | Script | Output |
+   | Core | Output |
    |---|---|
-   | `build_android_libxray.sh` | `android/app/libs/libxray.aar` |
-   | `build_android_libsingbox.sh` | `android/app/src/main/jniLibs/<abi>/libsingbox.so` |
+   | Xray | `android/app/libs/libxray.aar` |
+   | sing-box | `android/app/src/main/jniLibs/<abi>/libsingbox.so` |
 
-   | Option | Meaning | Default |
-   |---|---|---|
-   | `--android-abis <csv>` | Processor types to build | `arm64-v8a,x86_64` |
-   | `--android-api <level>` | Minimum API level | `24` |
-   | `--libxray-ref <ref>` | libXray tag, branch or commit | `v26.12.22` |
-   | `--singbox-ref <ref>` | sing-box tag, branch or commit | `v1.14.11` |
-   | `--tags <csv>` | sing-box build tags | the Android release tags of sing-box |
+   Options of the build scripts, after `--`:
+
+   | Option | Core | Meaning | Default |
+   |---|---|---|---|
+   | `--android-abis <csv>` | both | Processor types to build | `arm64-v8a,x86_64` |
+   | `--android-api <level>` | both | Minimum API level | `24` |
+   | `--libxray-ref <ref>` | Xray | libXray tag, branch or commit | `v26.12.22` |
+   | `--singbox-ref <ref>` | sing-box | sing-box tag, branch or commit | `v1.14.11` |
+   | `--tags <csv>` | sing-box | sing-box build tags | the Android release tags of sing-box |
 
    An app may ship one core only. With Xray alone, both modes work. With
    sing-box alone, only proxy mode works, because sing-box in VPN mode needs
@@ -252,27 +266,30 @@ A tunnel does not run in the iOS Simulator. You need a physical device and a
 paid Apple developer account. A free Apple ID cannot sign the Network Extension
 capability.
 
-1. **Build the cores.** You need Xcode, and Go 1.21 or later. Build one or both:
+1. **Build the cores.** You need Xcode, and Go 1.21 or later.
 
    ```bash
-   bash "$V2RAY_BOX/scripts/apple/build_ios_libxray.sh"
-   bash "$V2RAY_BOX/scripts/apple/build_ios_libsingbox.sh"
+   dart run v2ray_box:setup ios
    ```
 
-   The output is `ios/Frameworks/LibXray.xcframework` (about 116 MB on disk) and
+   For one core, add `--core xray` or `--core sing-box`. The output is
+   `ios/Frameworks/LibXray.xcframework` (about 116 MB on disk) and
    `ios/Frameworks/Libbox.xcframework` (about 382 MB on disk). Keep both out of
-   Git. The options `--libxray-ref` and `--singbox-ref` select another version.
-   The environment variable `CORE_GOPROXY` selects another Go module proxy.
+   Git. The script options `--libxray-ref` (Xray) and `--singbox-ref` (sing-box)
+   select another version. The environment variable `CORE_GOPROXY` selects
+   another Go module proxy.
 
-2. **Copy the extension sources into your app.** Name only the parts you need:
+2. **Check the extension sources.** The same command copied them into
+   `ios/XrayTunnel/` and `ios/SingboxTunnel/`. The app and the extension must
+   match, so copy the sources again after every upgrade of the package. The tool
+   does this every time it runs. To copy without building the cores:
 
    ```bash
-   bash "$V2RAY_BOX/scripts/apple/copy_ios_tunnel.sh" xray singbox
+   dart run v2ray_box:setup ios --sources-only
    ```
 
-   This creates `ios/XrayTunnel/` and `ios/SingboxTunnel/`. Run the command again after
-   every upgrade of the package, because the app and the extension must match.
-   An existing `Info.plist` or entitlements file is not overwritten.
+   Use the same `--core` option as in step 1. An existing `Info.plist` or
+   entitlements file is not overwritten.
 
 3. **Create the extension targets in Xcode.** Do this once per core. Select
    File > New > Target > Network Extension, then the provider type Packet Tunnel
@@ -343,8 +360,10 @@ Without this step, `ping` on iOS only measures the time to open a TCP
 connection, and `checkConfigJson` throws an error with the code `unsupported`.
 The step adds about 80 MB to the app.
 
-1. Run `copy_ios_tunnel.sh aux`. It creates `ios/Runner/V2rayBoxAux/`. Add its
-   files to the Runner target.
+1. Run `dart run v2ray_box:setup ios --sources-only --aux`, with the same
+   `--core` option as before. It creates `ios/Runner/V2rayBoxAux/`. Add the files
+   of this folder to the Runner target. This step needs `Libbox.xcframework`, also
+   in an app that uses Xray only.
 2. Link `Libbox.xcframework` to Runner with **Do Not Embed**, and give Runner
    the linker flags of the `SingboxTunnel` target.
 3. Register the core in `AppDelegate`, before the plugins are registered:
@@ -385,38 +404,133 @@ territories that require one.
 <a id="desktop-setup"></a>
 ## 6. Desktop setup: macOS, Windows, Linux
 
-<!-- DESKTOP: complete this section after the desktop hand-off: minimum OS
-versions, exact setup command, where the executables are placed and searched,
-code signing and the macOS sandbox, packages needed on Linux, wintun.dll. -->
-
-> The desktop part is not finished in this version of the guide. This section
-> describes the design. The setup steps follow.
-
 The three desktop platforms share one implementation in Dart. It runs the
 official `xray` and `sing-box` executables as child processes. No plugin code in
-C++ or Swift is involved.
+C++ or Swift is involved. What has run so far is in
+[section 2](#platform-status).
 
-`DesktopOptions` has two fields:
+<a id="desktop-cores"></a>
+### Adding the cores
+
+Run the tool for each desktop platform of your app, before `flutter build` or
+`flutter run`:
+
+```bash
+dart run v2ray_box:setup macos # or windows, linux
+```
+
+| Option | Meaning | Default |
+|---|---|---|
+| `--core xray` or `--core sing-box` | Add one core only | both |
+| `--arch x64`, `--arch arm64` or `--arch universal` | Processor type. `universal` exists for macOS only | macOS: `universal`; Windows and Linux: the type of this computer |
+| `--force` | Download again | off |
+
+The tool does two things:
+
+1. It downloads the official releases, checks their SHA-256 values, and puts the
+   files into `<platform>/cores`. Git ignores this folder.
+2. It changes the project of the app once, so that every build copies the cores
+   into the app. Commit this change.
+
+| Platform | Changed file | Where the cores are in the built app |
+|---|---|---|
+| macOS | `macos/Runner.xcodeproj/project.pbxproj` | `Contents/Helpers` |
+| Windows | `windows/CMakeLists.txt` | the folder `cores` next to the executable |
+| Linux | `linux/CMakeLists.txt` | the folder `cores` next to the executable |
+
+If `<platform>/cores` is missing, the app still builds, with a warning. A
+connection then fails with `core_missing`.
+
+### Options
+
+`DesktopOptions` has three fields:
 
 | Field | Meaning | Default |
 |---|---|---|
-| `coreDirectory` | Folder that holds the `xray` and `sing-box` executables | the default locations |
-| `dataDirectory` | Folder for settings, geo data and core caches | an application folder of the current user |
+| `coreDirectory` | Folder to search first for the `xray` and `sing-box` executables. A core that is not there is taken from the app | none |
+| `dataDirectory` | Folder for settings, geo data and core caches | a folder of the current user; see [section 20](#security) |
+| `elevationPrompt` | macOS: text of the password prompt in VPN mode | an English sentence with the name of the app |
+
+```dart
+await box.initialize(
+  desktop: const DesktopOptions(
+    elevationPrompt: 'Example VPN needs your password to start the tunnel.',
+  ),
+);
+```
 
 <a id="macos-setup"></a>
 ### macOS
 
-To be completed.
+- **Size.** The default is a universal app for Apple silicon and Intel. The cores
+  then have about 67 MB (Xray) and 151 MB (sing-box). `--arch arm64` halves this,
+  but the cores then do not run on Intel Macs.
+- **Signing.** A build phase signs the cores with the identity of your app and
+  with the hardened runtime. You do not need to do anything. A Developer ID
+  signature and notarization have not been tested.
+- **App Sandbox.** New Flutter projects have the App Sandbox switched on. Inside
+  it, only proxy mode without the system proxy works, and VPN mode fails with
+  `unsupported`. For VPN mode and the system proxy, set
+  `com.apple.security.app-sandbox` to `false` in
+  `macos/Runner/DebugProfile.entitlements` and
+  `macos/Runner/Release.entitlements`. Such an app cannot be published in the Mac
+  App Store.
+- **Keeping the sandbox.** Add `com.apple.security.network.client` and
+  `com.apple.security.network.server` with the value `true` to both files. In the
+  app, select `VpnMode.proxy` and set `ConfigOptions.systemProxy` to `false`.
+- **No network extension.** The app needs no Network Extensions entitlement and
+  no packet tunnel target on macOS.
 
 <a id="windows-setup"></a>
 ### Windows
 
-To be completed.
+- The tool also adds `wintun.dll`, which VPN mode needs, and `libcronet.dll` of
+  sing-box. They are next to the cores.
+- VPN mode shows the User Account Control prompt.
+- Nothing has run on Windows yet. Test proxy mode, the system proxy and VPN mode
+  yourself before you release an app.
 
 <a id="linux-setup"></a>
 ### Linux
 
-To be completed.
+- **To run the tool**, you need `unzip`.
+- **The C library.** The official sing-box needs glibc. It does not run on Alpine
+  Linux.
+- **VPN mode** starts the core with `pkexec`, which asks for a password. It is in
+  the package `polkit`, or `policykit-1` on some systems.
+- **VPN mode without a prompt.** Give the cores the right to create a tunnel, for
+  example in the install script of your package:
+
+  ```bash
+  sudo setcap cap_net_admin,cap_net_raw+ep <app folder>/cores/xray
+  sudo setcap cap_net_admin,cap_net_raw+ep <app folder>/cores/sing-box
+  ```
+
+  Every user of the computer can then start these cores with this right. The
+  package reads the right with the program `getcap`. If `getcap` is not in the
+  `PATH` of your app, `pkexec` is used. With Xray, the system may still ask for
+  permission to change the DNS settings.
+- **Xray in VPN mode needs systemd-resolved** and its program `resolvectl`. Some
+  systems, such as Debian, do not install it by default. Without it, the start
+  fails with a message that names sing-box as the alternative. sing-box does not
+  need it.
+- **AppImage.** The files in a mounted AppImage can be read by its user only.
+  `pkexec` therefore probably cannot start the cores in it. This was not tested.
+  Prefer a deb, rpm or tar package.
+
+<a id="core-licences"></a>
+### Licences of the cores
+
+sing-box is licensed under GPL-3.0-or-later, and Xray-core under MPL-2.0. The MIT
+licence of this package does not change that. When you distribute an app with a
+core, on any platform, you must comply with the licence of that core. Check this
+before you publish, above all for sing-box: the GPL also has rules about the
+source code that you must offer.
+
+On desktop, the tool adds the licence files to the app, as `LICENSE-xray`,
+`LICENSE-sing-box` and, on Windows, `LICENSE-Wintun`. They are in
+`Contents/Resources` on macOS and in `cores` on Windows and Linux. On Android and
+iOS, add them yourself.
 
 <a id="initialisation"></a>
 ## 7. Initialisation
@@ -725,7 +839,9 @@ try {
 On Android, ask for the VPN permission before a connection in VPN mode. Without
 it, `connect` fails with `permission_denied`. Proxy mode does not need it. iOS
 shows its dialog when you ask, or at the first connection. It also needs the
-permission in proxy mode.
+permission in proxy mode. On desktop, both methods always return `true`. The
+system asks for administrator rights when a connection in VPN mode starts, and a
+refusal arrives as the alert `elevation_denied`.
 
 `connect` returns when the platform has accepted the request, not when the
 connection is up. Watch the status for the result, and the alerts for a failure
@@ -786,7 +902,18 @@ It does not change anything else, with one exception: on Android, the `tun` inbo
 sing-box configuration is removed, because a child process cannot open it. The
 DNS and routing parts of `ConfigOptions` do not apply to your configuration.
 
-For a sing-box configuration on Android, note two things:
+The login from `proxyUsername` and `proxyPassword` applies only to a local port
+that the package adds. An inbound in your configuration keeps its own settings.
+The package does not know the login of such an inbound:
+
+- `pingConnected`, and downloads through the connection, do not work if your
+  inbound requires a login.
+- On Android with sing-box in VPN mode, the tunnel sends its traffic to your
+  SOCKS or mixed inbound. This inbound must not require a login.
+- On desktop, set `ConfigOptions.systemProxy` to `false` if your inbound requires
+  a login.
+
+For a sing-box configuration on Android, note two more things:
 
 - The DNS server type `local` does not work in a child process. Use a server
   with an address, such as `{"type": "udp", "server": "1.1.1.1"}`.
@@ -822,6 +949,9 @@ if (await box.getStatus() == VpnStatus.started) {
 }
 ```
 
+On desktop, the connection ends together with the app. The last connection is
+saved, so `restart` can start it again after the next `initialize`.
+
 <a id="observation"></a>
 ## 11. Status, traffic, alerts and logs
 
@@ -849,7 +979,9 @@ and `connectionsOut` stay 0 on platforms and cores that do not report them.
 
 `getTotalTraffic` returns the traffic of all connections since the last
 `resetTotalTraffic`. If the system ends the process, up to 10 seconds of traffic
-are not counted on Android, and up to 60 seconds on iOS.
+are not counted on Android, up to 60 seconds on iOS, and up to 30 seconds on
+desktop. With VLESS, Xray does not count the header of a request, so small
+requests can show 0 bytes up.
 
 **Logs.** `getLogs` returns the last lines, at most 500. `clearLogs` empties
 the log. The live stream then sends one entry with `cleared` set to `true`.
@@ -867,7 +999,7 @@ message is usually the text of the core. The names are in `VpnAlertType`:
 | `core_crashed` | The core ended during a connection | Offer to connect again |
 | `revoked` | Another VPN app took over, or the user withdrew the VPN in the system settings (Android) | Show it as disconnected |
 | `elevation_denied` | The user refused administrator rights (desktop, VPN mode) | Offer proxy mode |
-| `unknown` | An alert without a known name | Show the message |
+| `unknown` | An alert without a known name. On Linux and in the macOS App Sandbox also: the system proxy cannot be set, but the connection works | Show the message |
 
 <a id="errors"></a>
 ## 12. Errors
@@ -882,7 +1014,7 @@ Methods that act throw `V2rayBoxException`. `code` is one of the constants in
 | `permission_denied` | The VPN permission is missing |
 | `invalid_config` | A link, an option or a configuration is not valid, or geo data is missing |
 | `start_failed` | The core or the tunnel did not start, or there is no connection |
-| `elevation_denied` | The user refused administrator rights (desktop, VPN mode) |
+| `elevation_denied` | The user refused administrator rights (desktop, VPN mode). Arrives as an alert |
 | `busy` | The one place for a second core is in use |
 | `network` | A download failed: a subscription or geo data |
 
@@ -931,9 +1063,11 @@ TUIC, WireGuard, mKCP, QUIC, and MASQUE or Naive over QUIC.
 |---|---|
 | Android | With each core that is in the app |
 | iOS | With sing-box, after the [optional step](#ios-aux-core). Otherwise TCP only |
-| Desktop | See [section 6](#desktop-setup) |
+| Desktop | With each core that is in the app |
 
-<!-- DESKTOP: replace the desktop row above. -->
+On desktop in VPN mode, the test requests of Xray probably go through the running
+connection, and the delay then includes it. This was not checked. sing-box tests
+bind to the network interface instead.
 
 `pingConnected` measures one request through the running connection. It returns
 -1 when there is none. `ConfigOptions.connectionTestUrl` is the address that all
@@ -1003,9 +1137,30 @@ await box.restart(); // only when connected
 | `connectionTestUrl` | `https://www.gstatic.com/generate_204` | both | Address for delay tests and `urlTest` groups. sing-box groups need `https` |
 | `connectionTestInterval` | 10 minutes | both | How often a group tests its servers |
 
-When IPv6 is off, Android blocks IPv6 traffic in VPN mode. On iOS with Xray, the
-tunnel takes IPv6 traffic and refuses it. On iOS with sing-box, this depends on
-sing-box and has not been tested.
+**IPv6 traffic in VPN mode.** With `Ipv6Mode.disable`, the default, only IPv4 goes
+through the tunnel. What happens to IPv6 traffic depends on the platform:
+
+| Platform | Xray | sing-box |
+|---|---|---|
+| Android | Blocked by Android | Blocked by Android |
+| iOS | Enters the tunnel and is refused there | Depends on sing-box |
+| macOS | **Goes around the tunnel** | **Goes around the tunnel** |
+| Windows | **Goes around the tunnel** | Blocked while `TunOptions.strictRoute` is on (default) |
+| Linux | **Goes around the tunnel** | Blocked while `TunOptions.strictRoute` is on (default) |
+
+The rows for iOS and desktop come from the source code and the documentation of
+the cores. They have not been tested. "Goes around the tunnel" means that on a
+network with IPv6, websites can see the real IPv6 address of the user. For VPN
+mode on desktop, choose `Ipv6Mode.preferIpv4`, so that IPv6 goes through the
+tunnel as well:
+
+```dart
+await box.setConfigOptions(
+  box.configOptions.copyWith(ipv6Mode: Ipv6Mode.preferIpv4),
+);
+```
+
+This setting has not been tested in a network with IPv6 either.
 
 ### Local ports and sharing
 
@@ -1015,7 +1170,7 @@ sing-box and has not been tested.
 | `httpPort` | `2081` | Xray | HTTP proxy port |
 | `allowLan` | `false` | both | Open the ports for other devices in the network |
 | `proxyUsername`, `proxyPassword` | empty | both | Login for the ports |
-| `systemProxy` | `true` | both | Desktop, proxy mode: set the proxy of the operating system during a connection |
+| `systemProxy` | `true` | both | Desktop, proxy mode: set the proxy of the operating system during a connection. Cannot be combined with `proxyUsername` |
 
 The value 0 selects a free port for each connection.
 
@@ -1028,9 +1183,15 @@ await box.setConfigOptions(
     allowLan: true,
     proxyUsername: 'user',
     proxyPassword: 'a long password',
+    systemProxy: false, // needed on desktop in proxy mode
   ),
 );
 ```
+
+On desktop in proxy mode, a login and `systemProxy` exclude each other, because
+operating systems do not pass such a login on reliably. `systemProxy` is on by
+default. With both, the connect methods throw `unsupported`. If you set it to
+`false`, programs must be pointed at the local ports by hand.
 
 ### Routing
 
@@ -1086,7 +1247,7 @@ A rule matches when a domain or an address matches. Ports, network and protocols
 narrow it further.
 
 In VPN mode, `bypassLan` keeps private addresses out of the tunnel on Android
-and iOS, so the core never sees this traffic. Set it to `false` if your own
+and iOS, with both cores, so the core never sees this traffic. Set it to `false` if your own
 rules must apply to private addresses.
 
 To clear `directRegion` with `copyWith`, pass an empty text.
@@ -1156,7 +1317,7 @@ For other servers, the option has no effect.
 |---|---|---|---|
 | `mtu` | `1500` | both | Packet size of the tunnel |
 | `stack` | `TunStack.mixed` | sing-box | `mixed`, `system` or `gvisor`. No effect on Android |
-| `strictRoute` | `true` | sing-box, desktop | Stop traffic from passing around the tunnel |
+| `strictRoute` | `true` | sing-box, on Windows and Linux | Stop traffic from passing around the tunnel |
 
 <a id="per-app-proxy"></a>
 ## 16. Per-app proxy
@@ -1194,7 +1355,10 @@ the tunnel, and the log says so.
 domains and addresses. The default options do not need them.
 
 **Xray** reads two files, `geoip.dat` and `geosite.dat`. Download them before you connect
-with such an option. Otherwise the connection fails with `invalid_config`.
+with such an option. Otherwise the connection fails with `invalid_config`. On
+desktop, the official release of Xray contains both files, and `initialize`
+installs them if there are none yet. There, `update` is only needed for newer
+files.
 
 ```dart
 if (!await box.geoAssets.isInstalled()) {
@@ -1253,6 +1417,7 @@ for (final group in await box.getOutboundGroups()) {
 }
 ```
 
+`urlTestGroup` returns when the new delays are stored.
 The group that `connectProfiles` creates has the tag `proxy`. A delay of -1
 means that there is no result.
 
@@ -1312,16 +1477,50 @@ Remember that none of this has run on a device yet; see
 
 ### Desktop
 
-<!-- DESKTOP: complete after the desktop hand-off. -->
+Not everything in this list has been tested. Nothing has run on Windows. On
+macOS, VPN mode with its password dialog and the DNS change has never run. On
+Linux, the prompt of `pkexec` has never been shown. See
+[section 2](#platform-status).
 
-This part is not finished in this version of the guide. The design is:
+- **The connection ends with the app.** A core never outlives the app, also when
+  the app crashes or is killed.
+- **System settings come back.** The package restores the system proxy, and on
+  macOS the DNS servers, when the connection ends and when the app is killed.
+  After a power failure, the next `initialize` restores them.
+- **VPN mode needs administrator rights.** The system asks for them on every
+  connect, every `restart` and every change of the server, because each one starts
+  a new core. There is no prompt when the app itself runs as root or
+  administrator, or on Linux when the core
+  [has the right](#linux-setup) to create a tunnel.
 
-- In proxy mode, the package sets the proxy of the operating system during a
-  connection and restores the earlier setting afterwards. Set
-  `ConfigOptions.systemProxy` to `false` to switch this off.
-- In VPN mode, the core needs administrator rights to create the tunnel. The
-  system asks the user. If the user refuses, the code is `elevation_denied`.
-  Automated tests cannot answer this prompt.
+  | System | Prompt |
+  |---|---|
+  | macOS | Password dialog. `DesktopOptions.elevationPrompt` sets the text |
+  | Windows | User Account Control |
+  | Linux | `pkexec` |
+
+  If the user refuses, your app gets the alert `elevation_denied`, and the status
+  returns to `stopped`. Automated tests cannot answer the prompt.
+- **System proxy.** In proxy mode, the package sets the proxy of the operating
+  system during a connection. Only programs that follow this setting use the
+  proxy. Set `ConfigOptions.systemProxy` to `false` to switch this off.
+
+  | System | What is changed |
+  |---|---|
+  | macOS | The proxy settings of all network services, such as Wi-Fi and Ethernet |
+  | Windows | The proxy settings of the current user |
+  | Linux | The proxy settings of GNOME (`gsettings`) and of KDE 5 and 6 (`kwriteconfig`) |
+
+- **Linux without the settings of GNOME or KDE.** The capability
+  `PlatformCapability.systemProxy` is missing. The connection starts, and an alert
+  of the type `unknown` says that the system proxy was not set. Programs must be
+  pointed at the local ports by hand.
+- **macOS, DNS.** In VPN mode, the package sets the DNS servers of all network
+  services during the connection. Otherwise requests to a DNS server in the local
+  network would not enter the tunnel.
+- **macOS, limits of the system proxy.** While another VPN is connected, macOS
+  uses the proxy settings of that VPN, and the system proxy has no effect. If the
+  earlier proxy had a password, it comes back without the password.
 
 <a id="security"></a>
 ## 20. Security
@@ -1332,18 +1531,34 @@ This part is not finished in this version of the guide. The design is:
 |---|---|---|
 | Android | Private app storage that is never part of a backup (`noBackupFilesDir/v2ray_box`) | The same folder |
 | iOS | App Group container, marked as excluded from backups, readable after the first unlock of the device | The same folder |
+| macOS, Windows, Linux | `settings.json` in the data folder. On macOS and Linux, only the user can read this file | The same file |
 
-<!-- DESKTOP: add the desktop rows to the table above, and the temporary
-configuration file of VPN mode. -->
+The data folder on desktop, where `<app>` is the name of the executable of your
+app:
+
+| System | Folder |
+|---|---|
+| macOS | `~/Library/Application Support/<app>/v2ray_box` |
+| Windows | `%LOCALAPPDATA%\<app>\v2ray_box` |
+| Linux | `$XDG_DATA_HOME/<app>/v2ray_box`, or `~/.local/share/<app>/v2ray_box` |
+
+`DesktopOptions.dataDirectory` selects another folder. On Windows, choose one that
+other users cannot read, because the package relies on the folder there.
 
 - The last connection is stored so that a start without your app works: after
-  boot, from the tile, with always-on VPN, on demand, or from the Settings app.
+  boot, from the tile, with always-on VPN, on demand, or from the Settings app. On
+  desktop, `restart` needs it after a new start of the app.
 - The settings contain no servers. They do contain `ConfigOptions`, including
   `proxyPassword`.
 - On iOS, sing-box keeps its own copy of the configuration in the same folder of
   the App Group.
 - On Android, configurations reach the core through memory and are not written
   to a file for it.
+- On desktop, the same is true, with one exception: when the core starts through
+  the administrator prompt of VPN mode, the configuration is written to a private
+  file in the folder `run` of the data folder. The file is deleted as soon as the
+  core runs.
+- On desktop, the data folder is not excluded from backups.
 
 ### Issue #7 in version 1.x
 
@@ -1359,11 +1574,15 @@ the servers.
 - Do not log links, profiles as JSON, or configurations. They contain
   credentials. At the levels `info` and `debug`, the core log can also show visited
   addresses.
-- Set a user name and a password when you use `allowLan`.
+- For VPN mode on desktop, set `ipv6Mode` to `Ipv6Mode.preferIpv4`. With the
+  default, IPv6 traffic can go around the tunnel and show the real address of the
+  user. See the table in [section 15](#configuration-options).
+- Set a user name and a password when you use `allowLan`. On desktop in proxy
+  mode, this also needs `systemProxy: false`.
 - Treat links with `insecure=1` with care. They switch off the check that
   protects against a false server.
 - The local ports can be used by every app on the device. If that is a problem,
-  set a user name and a password.
+  set a user name and a password, with the same limit on desktop.
 
 <a id="troubleshooting"></a>
 ## 21. Troubleshooting
@@ -1433,7 +1652,43 @@ sizes in [section 4](#android-setup) and [section 5](#ios-setup).
 **`checkConfigJson` throws an error with the code `busy` on Android.**
 A delay test with Xray is running. Try again when it has finished.
 
-<!-- DESKTOP: add desktop problems here. -->
+**`core_missing` on desktop.**
+Run `dart run v2ray_box:setup` for the platform and build the app again. The build
+prints a warning when the cores are missing.
+
+**`getCoreInfo` says that a core is not available, although it is in the app.**
+The core cannot run on this computer. Check the processor type (`--arch`). On
+Linux systems without glibc, such as Alpine, the official sing-box does not run.
+
+**VPN mode throws `unsupported` on macOS.**
+The App Sandbox is on. Use proxy mode, or switch the sandbox off; see
+[section 6](#macos-setup).
+
+**`connect` throws `unsupported` in proxy mode on desktop.**
+The options have a login for the local ports, and `systemProxy` is on. Set
+`systemProxy` to `false`, or remove the login.
+
+**The connection fails on desktop with a message that a port is in use.**
+Another program uses the port. Select another number, or set `socksPort` and
+`httpPort` to 0.
+
+**In VPN mode on desktop, a website shows the real IPv6 address of the user.**
+With the default options, IPv6 can go around the tunnel. Set `ipv6Mode` to
+`Ipv6Mode.preferIpv4`; see [section 15](#configuration-options).
+
+**Xray does not start in VPN mode on Linux.**
+If the message names systemd-resolved, the program `resolvectl` is missing or does
+not work. Install systemd-resolved, or use sing-box.
+
+**VPN mode on Linux fails, and no password prompt appears.**
+Install the package with `pkexec` (`polkit` or `policykit-1`). The desktop session
+also needs a polkit agent that shows the prompt. As an alternative, use `setcap`;
+see [section 6](#linux-setup).
+
+**On Linux, programs do not use the proxy.**
+The package can set the system proxy for GNOME and KDE only, and some programs do
+not follow this setting. Enter the address `127.0.0.1` and the local port in the
+settings of the program, or use VPN mode.
 
 **A server with an international domain name does not connect.**
 Such names are passed on as written. Use the form that starts with `xn--`.
@@ -1513,9 +1768,9 @@ These methods still work, but are deprecated:
    `com.example.v2ray_box.bg.ProxyService` from your manifest.
 2. Remove the permissions that you copied for 1.x, `usesCleartextTraffic`, and
    `QUERY_ALL_PACKAGES` if your app does not need it.
-3. Build `libxray.aar` and `libsingbox.so` again with the scripts in
-   `scripts/android/`. They were in `example/scripts/` before, and they now
-   build fixed versions by default.
+3. Build `libxray.aar` and `libsingbox.so` again with
+   `dart run v2ray_box:setup android`. It replaces the scripts that you copied
+   from `example/scripts/`, and it builds fixed versions by default.
 
 ### iOS project
 
@@ -1526,12 +1781,18 @@ These methods still work, but are deprecated:
    symbolic links.
 4. Replace the key `AppGroupIdentifier` in the extension with `V2rayBoxAppGroup`
    in the `Info.plist` of the app. The keychain group is no longer needed.
-5. Build the frameworks again with the scripts in `scripts/apple/`. The options
-   `--apple-tool` and `--singbox-apple-dir` no longer exist.
+5. Build the frameworks again with `dart run v2ray_box:setup ios`. The script
+   options `--apple-tool` and `--singbox-apple-dir` no longer exist.
 
 ### macOS project
 
-<!-- DESKTOP: complete after the desktop hand-off. -->
+1. Remove the executables that you placed in `macos/Frameworks/`.
+2. Run `dart run v2ray_box:setup macos` and commit the changed Xcode project; see
+   [section 6](#macos-setup).
+3. Remove the Network Extensions entitlement and the packet tunnel target, if you
+   added them for 1.x.
+4. Select the mode. Version 1.x had only proxy mode on macOS. In 2.0, the default
+   is VPN mode, which asks for an administrator password. To keep the behaviour of
+   1.x, call `setServiceMode(VpnMode.proxy)`.
 
-Version 2.0 has a new desktop implementation in Dart. The steps follow with the
-desktop section of this guide.
+Windows and Linux are new in 2.0.
