@@ -2,7 +2,10 @@
 /// GitHub lists for the release files.
 library;
 
+/// The Xray-core release that `setup` installs.
 const xrayVersion = '26.12.22';
+
+/// The sing-box release that `setup` installs.
 const singboxVersion = '1.14.11';
 
 /// A file of an official release.
@@ -12,6 +15,7 @@ class CoreRelease {
   /// `xray` or `sing-box`, which is also the name of the executable.
   final String core;
 
+  /// Where the file is downloaded from.
   final String url;
 
   /// Hexadecimal, lower case.

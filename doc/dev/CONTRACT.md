@@ -398,6 +398,16 @@ must not need any geo file: LAN bypass uses literal CIDR lists.
   turns out to need.
 - `dart run v2ray_box:setup <platform>` puts pinned, checksum-verified
   official binaries (and `wintun.dll` on Windows) where the app bundles them.
+- As built: there are no `macos/`, `windows/` or `linux/` directories in the
+  package; `setup` patches the app's runner project once so that the build
+  bundles and signs the executables. A core never outlives the app and system
+  settings come back, also after a kill (a helper process on a pipe, plus a
+  restore record for power cuts). On macOS the elevated script also sets the
+  system DNS for both cores. A system proxy together with a login on the local
+  ports is refused (`unsupported`). On Linux the Xray builder routes two
+  halves instead of `0.0.0.0/0`. Verified: macOS proxy mode end to end, Linux
+  proxy and VPN mode in a container; never run: macOS and Windows VPN mode with
+  a real prompt, all of Windows. Details: `doc/dev/handoff-desktop.md`.
 
 ## 7. Local development
 
