@@ -121,6 +121,7 @@ PreparedConfig _prepareXray(Map<String, dynamic> config, ConnectionSpec spec) {
       httpPort: port('http'),
       mixedPort: port('mixed'),
       listenLan: spec.options.allowLan,
+      setSystemProxy: spec.options.systemProxy,
     ),
     stats: StatsSpec(
       type: StatsSpec.typeXray,
@@ -161,6 +162,7 @@ PreparedConfig _prepareSingbox(
       httpPort: port('http'),
       mixedPort: port('mixed'),
       listenLan: spec.options.allowLan,
+      setSystemProxy: spec.options.systemProxy,
     ),
     stats: StatsSpec(
       type: StatsSpec.typeClash,

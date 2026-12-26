@@ -34,4 +34,7 @@ abstract final class V2rayBoxErrorCode {
 
   /// A single-slot resource (the auxiliary core) is in use.
   static const busy = 'busy';
+
+  /// A download (subscription, geo asset) failed.
+  static const network = 'network';
 }

@@ -3,9 +3,8 @@ import 'dart:typed_data';
 
 import '../models/v2ray_box_exception.dart';
 
-/// Error code for a download that failed. Kept apart from
-/// [V2rayBoxErrorCode], which lists what platforms report.
-const networkErrorCode = 'network';
+/// Error code for a download that failed.
+const networkErrorCode = V2rayBoxErrorCode.network;
 
 /// `findProxy` value for an HTTP proxy on this device, optionally with a
 /// password.

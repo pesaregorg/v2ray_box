@@ -52,7 +52,7 @@ void main() {
         box.fetchSubscription(url),
         throwsA(
           isA<V2rayBoxException>()
-              .having((e) => e.code, 'code', networkErrorCode)
+              .having((e) => e.code, 'code', V2rayBoxErrorCode.network)
               .having((e) => '$e', 'text', contains(text))
               .having((e) => '$e', 'text', isNot(contains('hidden-token'))),
         ),

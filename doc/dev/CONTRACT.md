@@ -364,6 +364,8 @@ must not need any geo file: LAN bypass uses literal CIDR lists.
 - One Dart implementation for macOS, Windows and Linux: spawn the core with
   the config on stdin, parse its output into logs, poll stats, keep settings
   in a JSON file under the data directory.
+- `LocalProxySpec.setSystemProxy` asks for it; `username` / `password` are
+  the credentials of the local ports when the user set any.
 - Proxy mode sets and restores the system proxy (macOS `networksetup`, GNOME
   `gsettings` and KDE `kwriteconfig`, Windows registry plus a WinINet refresh
   through `dart:ffi`), and restores it after a crash on the next start.

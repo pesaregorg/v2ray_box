@@ -9,8 +9,7 @@ import 'dart:io';
 import 'package:v2ray_box/v2ray_box.dart';
 
 final _directory = Directory(
-  Platform.environment['V2RAY_BOX_CORES_DIR'] ??
-      '/Users/mohammad/AndroidStudioProjects/v2ray_box/.cores/darwin-arm64',
+  Platform.environment['V2RAY_BOX_CORES_DIR'] ?? '.cores/darwin-arm64',
 );
 
 String corePath(CoreEngine engine) =>

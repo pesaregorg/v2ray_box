@@ -20,7 +20,6 @@ export 'src/models/vpn_event.dart';
 export 'src/models/vpn_stats.dart';
 export 'src/models/vpn_status.dart';
 export 'src/ping/ping_result.dart';
-export 'src/net/http_fetch.dart' show networkErrorCode;
 export 'src/platform/desktop/v2ray_box_desktop.dart';
 export 'src/platform/method_channel_v2ray_box.dart';
 export 'src/platform/v2ray_box_platform.dart';

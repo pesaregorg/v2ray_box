@@ -144,6 +144,9 @@ class LocalProxySpec {
     this.httpPort = 0,
     this.mixedPort = 0,
     this.listenLan = false,
+    this.setSystemProxy = false,
+    this.username = '',
+    this.password = '',
   });
 
   final int socksPort;
@@ -154,6 +157,16 @@ class LocalProxySpec {
 
   /// Inbounds listen on all interfaces instead of loopback.
   final bool listenLan;
+
+  /// Desktop, proxy mode: point the operating system proxy at these ports
+  /// while connected and restore the previous setting afterwards.
+  final bool setSystemProxy;
+
+  /// User name the local ports require; empty when they are open.
+  final String username;
+
+  /// Password that goes with [username].
+  final String password;
 
   /// A port that accepts HTTP proxy requests, or 0.
   int get anyHttpPort => httpPort != 0 ? httpPort : mixedPort;
@@ -166,5 +179,8 @@ class LocalProxySpec {
     'httpPort': httpPort,
     'mixedPort': mixedPort,
     'listenLan': listenLan,
+    'setSystemProxy': setSystemProxy,
+    'username': username,
+    'password': password,
   };
 }

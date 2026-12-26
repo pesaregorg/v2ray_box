@@ -50,6 +50,9 @@ PreparedConfig _prepare(ConnectionSpec spec) {
         socksPort: spec.socksPort,
         httpPort: spec.httpPort,
         listenLan: lan,
+        setSystemProxy: spec.options.systemProxy,
+        username: spec.options.proxyUsername,
+        password: spec.options.proxyPassword,
       ),
       stats: StatsSpec(
         type: StatsSpec.typeXray,
@@ -60,7 +63,13 @@ PreparedConfig _prepare(ConnectionSpec spec) {
   }
   return (
     config: buildSingboxConfig(spec),
-    localProxy: LocalProxySpec(mixedPort: spec.socksPort, listenLan: lan),
+    localProxy: LocalProxySpec(
+      mixedPort: spec.socksPort,
+      listenLan: lan,
+      setSystemProxy: spec.options.systemProxy,
+      username: spec.options.proxyUsername,
+      password: spec.options.proxyPassword,
+    ),
     stats: StatsSpec(
       type: StatsSpec.typeClash,
       address: '127.0.0.1:${spec.statsPort}',
