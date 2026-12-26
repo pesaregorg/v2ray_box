@@ -342,7 +342,15 @@ class ElevatedCore extends CoreProcess {
       core._reader?.cancel();
       core._readLogs(last: true);
       core.hasExited = true;
-      return code;
+      // `osascript` always ends with 1 and writes the script's own exit code
+      // at the end of its message: "... execution error: ... (23)".
+      final inner = core.wasLaunched && code == 1
+          ? RegExp(
+              r'execution error: .*\((\d+)\)\s*$',
+              dotAll: true,
+            ).firstMatch('${core._errors}')
+          : null;
+      return inner == null ? code : int.parse(inner[1]!);
     }();
     return core;
   }

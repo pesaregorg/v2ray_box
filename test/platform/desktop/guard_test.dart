@@ -261,6 +261,25 @@ void main() {
       expect(File('${temp.path}/ran').existsSync(), isFalse);
     });
 
+    test('the exit code survives osascript', () async {
+      await File(files.pid).writeAsString('1');
+      final core = await ElevatedCore.start(
+        'exit 23',
+        elevator: (script) => [
+          'osascript',
+          '-e',
+          'on run argv',
+          '-e',
+          'do shell script (item 1 of argv)',
+          '-e',
+          'end run',
+          script,
+        ],
+        files: files,
+      );
+      expect(await core.exitCode, 23);
+    }, testOn: 'mac-os');
+
     test('a refusal carries the reason', () async {
       final core = await ElevatedCore.start(
         '',
