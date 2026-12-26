@@ -184,7 +184,8 @@ standard codec.
 
 Failures are `FlutterError` / `PlatformException` with a code from
 `V2rayBoxErrorCode` (`unsupported`, `core_missing`, `permission_denied`,
-`invalid_config`, `start_failed`, `busy`) and the real reason as the message.
+`invalid_config`, `start_failed`, `elevation_denied`, `busy`; the Dart layer
+adds `network` for failed downloads) and the real reason as the message.
 A method that does not apply to the platform returns the neutral value shown
 in the interface docs (empty list, null), not an error.
 

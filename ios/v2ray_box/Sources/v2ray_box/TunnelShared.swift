@@ -249,9 +249,24 @@ final class TunnelStore {
 
     // MARK: settings and core versions
 
+    private var settingsURL: URL { dataDirectory.appendingPathComponent("settings.json") }
+
+    private var settings: [String: String] {
+        get {
+            (try? Data(contentsOf: settingsURL)).flatMap { try? JSONDecoder().decode([String: String].self, from: $0) } ?? [:]
+        }
+        set {
+            guard let data = try? JSONEncoder().encode(newValue) else { return }
+            try? data.write(to: settingsURL, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+        }
+    }
+
+    /// Settings can hold secrets (the login of the local ports), so they live
+    /// in the directory that is excluded from backups and not in
+    /// `UserDefaults`, which iOS backs up. Only the app writes them.
     subscript(setting key: String) -> String? {
-        get { defaults.string(forKey: "setting." + key) }
-        set { defaults.set(newValue, forKey: "setting." + key) }
+        get { settings[key] }
+        set { settings[key] = newValue }
     }
 
     /// Reported by an extension once it ran; the app cannot ask a core it does
