@@ -41,7 +41,7 @@ The [migration section](https://github.com/pesaregorg/v2ray_box/blob/main/doc/gu
 **Breaking changes: macOS**
 
 * `dart run v2ray_box:setup macos` adds the official core executables to the app. Remove the executables that you placed in `macos/Frameworks/`.
-* The default mode is VPN mode, as on the other platforms. Call `setServiceMode(VpnMode.proxy)` to keep the behaviour of 1.x.
+* The default mode on macOS stays proxy mode, as in 1.x. VPN mode is new: call `setServiceMode(VpnMode.vpn)`.
 * No Network Extensions entitlement and no packet tunnel target is needed.
 
 **New: servers and configuration**

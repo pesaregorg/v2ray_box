@@ -466,12 +466,16 @@ class V2rayBoxDesktop extends V2rayBoxPlatform {
     if (Platform.isWindows) return isAdministrator();
     if (await _userId() == 0) return true;
     if (!Platform.isLinux) return false;
-    try {
-      final result = await Process.run('getcap', [corePath]);
-      return '${result.stdout}'.contains('cap_net_admin');
-    } on ProcessException {
-      return false;
+    // Debian keeps the program outside the PATH of an ordinary user.
+    for (final getcap in ['getcap', '/usr/sbin/getcap', '/sbin/getcap']) {
+      try {
+        final result = await Process.run(getcap, [corePath]);
+        return '${result.stdout}'.contains('cap_net_admin');
+      } on ProcessException {
+        // Not there; try the next place.
+      }
     }
+    return false;
   }
 
   String get _workDirectory => '${_ready(_dataDirectory)}/singbox';

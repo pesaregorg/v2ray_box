@@ -507,8 +507,8 @@ await box.initialize(
   ```
 
   Every user of the computer can then start these cores with this right. The
-  package reads the right with the program `getcap`. If `getcap` is not in the
-  `PATH` of your app, `pkexec` is used. With Xray, the system may still ask for
+  package reads the right with the program `getcap`, which it looks for in the
+  `PATH`, in `/usr/sbin` and in `/sbin`. If it finds none, `pkexec` is used. With Xray, the system may still ask for
   permission to change the DNS settings.
 - **Xray in VPN mode needs systemd-resolved** and its program `resolvectl`. Some
   systems, such as Debian, do not install it by default. Without it, the start
@@ -594,7 +594,7 @@ The saved settings of the connection have their own methods:
 | Setting | Default | Methods |
 |---|---|---|
 | Core | `CoreEngine.xray` | `getCoreEngine`, `setCoreEngine` |
-| Mode | `VpnMode.vpn` | `getServiceMode`, `setServiceMode` |
+| Mode | `VpnMode.vpn` on Android and iOS, `VpnMode.proxy` on macOS, Windows and Linux | `getServiceMode`, `setServiceMode` |
 | Options | `ConfigOptions()` | `configOptions`, `setConfigOptions` |
 
 They apply from the next connection on. Call `restart` to apply new options to
@@ -1145,7 +1145,7 @@ through the tunnel. What happens to IPv6 traffic depends on the platform:
 | Android | Blocked by Android | Blocked by Android |
 | iOS | Enters the tunnel and is refused there | Depends on sing-box |
 | macOS | **Goes around the tunnel** | **Goes around the tunnel** |
-| Windows | **Goes around the tunnel** | Blocked while `TunOptions.strictRoute` is on (default) |
+| Windows | Blocked by a Windows filter that the configuration asks Xray to add | Blocked while `TunOptions.strictRoute` is on (default) |
 | Linux | **Goes around the tunnel** | Blocked while `TunOptions.strictRoute` is on (default) |
 
 The rows for iOS and desktop come from the source code and the documentation of
@@ -1791,8 +1791,8 @@ These methods still work, but are deprecated:
    [section 6](#macos-setup).
 3. Remove the Network Extensions entitlement and the packet tunnel target, if you
    added them for 1.x.
-4. Select the mode. Version 1.x had only proxy mode on macOS. In 2.0, the default
-   is VPN mode, which asks for an administrator password. To keep the behaviour of
-   1.x, call `setServiceMode(VpnMode.proxy)`.
+4. Select the mode. Version 1.x had only proxy mode on macOS, and proxy mode is
+   still the default on desktop. VPN mode is new and asks for an administrator
+   password: call `setServiceMode(VpnMode.vpn)` to use it.
 
 Windows and Linux are new in 2.0.

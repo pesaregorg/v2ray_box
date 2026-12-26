@@ -164,7 +164,9 @@ Map<String, dynamic> xrayTunInbound(
         if (spec.platform == TargetPlatform.linux)
           'autoSystemDnsToGateway': true,
         if (spec.platform == TargetPlatform.windows)
-          'autoSystemWfpBlockLeak': ['dns'],
+          // Besides DNS, block an IP version that has no route into the
+          // tunnel (IPv6 when it is switched off), so that it cannot leak.
+          'autoSystemWfpBlockLeak': ['dns', 'misconfigtun'],
       },
     },
     'sniffing': _sniffing(o, fakeDns: fakeDns),

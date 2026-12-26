@@ -34,6 +34,27 @@ void main() {
   });
 
   group('settings', () {
+    test(
+      'the mode defaults to VPN on mobile and to proxy on desktop',
+      () async {
+        expect(await box.getServiceMode(), VpnMode.vpn);
+        for (final (target, mode) in [
+          (TargetPlatform.iOS, VpnMode.vpn),
+          (TargetPlatform.macOS, VpnMode.proxy),
+          (TargetPlatform.windows, VpnMode.proxy),
+          (TargetPlatform.linux, VpnMode.proxy),
+        ]) {
+          debugDefaultTargetPlatformOverride = target;
+          final fresh = V2rayBox.forPlatform(FakePlatform());
+          await fresh.initialize();
+          expect(await fresh.getServiceMode(), mode, reason: '$target');
+        }
+        debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+        await box.setServiceMode(VpnMode.vpn);
+        expect(await box.getServiceMode(), VpnMode.vpn);
+      },
+    );
+
     test('survive a new instance', () async {
       await box.setCoreEngine(CoreEngine.singbox);
       await box.setServiceMode(VpnMode.proxy);
