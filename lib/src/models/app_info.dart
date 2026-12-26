@@ -42,4 +42,3 @@ class AppInfo {
   @override
   String toString() => 'AppInfo(packageName: $packageName, name: $name)';
 }
-

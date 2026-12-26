@@ -1,12 +1,13 @@
 name: v2ray_box
 description: >-
-  A Flutter plugin for VPN connectivity with dual-core support (Xray-core & sing-box).
-  Supports VLESS, VMess, Trojan, Shadowsocks, Hysteria, TUIC, WireGuard and more.
-  Switch between cores at runtime.
-version: 1.0.6
+  Flutter VPN and proxy plugin with two cores, Xray-core and sing-box, for
+  Android, iOS, macOS, Windows and Linux. Share links, subscriptions, routing,
+  ping and traffic stats.
+version: 2.0.0
 homepage: https://github.com/pesaregorg/v2ray_box
 repository: https://github.com/pesaregorg/v2ray_box
 issue_tracker: https://github.com/pesaregorg/v2ray_box/issues
+documentation: https://github.com/pesaregorg/v2ray_box/blob/main/doc/guide.md
 
 topics:
   - vpn
@@ -17,7 +18,7 @@ topics:
 
 environment:
   sdk: ^3.10.4
-  flutter: '>=3.3.0'
+  flutter: ">=3.38.0"
 
 dependencies:
   flutter:
@@ -33,13 +34,13 @@ flutter:
   plugin:
     platforms:
       android:
-        package: com.example.v2ray_box
+        package: io.github.pesaregorg.v2ray_box
         pluginClass: V2rayBoxPlugin
       ios:
         pluginClass: V2rayBoxPlugin
-      linux:
-        pluginClass: V2rayBoxPlugin
       macos:
-        pluginClass: V2rayBoxPlugin
+        dartPluginClass: V2rayBoxDesktop
       windows:
-        pluginClass: V2rayBoxPluginCApi
+        dartPluginClass: V2rayBoxDesktop
+      linux:
+        dartPluginClass: V2rayBoxDesktop

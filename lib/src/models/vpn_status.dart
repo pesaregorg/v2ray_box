@@ -61,4 +61,3 @@ enum PerAppProxyMode {
 
   String get value => name;
 }
-

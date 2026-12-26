@@ -51,3 +51,6 @@ migrate_working_dir/
 /ios/Frameworks/LibXray.xcframework
 /macos/Frameworks/LibXray.xcframework
 /clone_temp/
+
+# Locally built core binaries used for development and tests
+/.cores/

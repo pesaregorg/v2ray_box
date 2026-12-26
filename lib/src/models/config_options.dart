@@ -140,7 +140,8 @@ class ConfigOptions {
       localDnsPort: json['local-dns-port'] as int? ?? 6450,
       mtu: json['mtu'] as int? ?? 9000,
       strictRoute: json['strict-route'] as bool? ?? true,
-      connectionTestUrl: json['connection-test-url'] as String? ??
+      connectionTestUrl:
+          json['connection-test-url'] as String? ??
           'http://www.gstatic.com/generate_204',
       urlTestInterval: json['url-test-interval'] as int? ?? 600,
       enableClashApi: json['enable-clash-api'] as bool? ?? true,
@@ -155,4 +156,3 @@ class ConfigOptions {
     );
   }
 }
-

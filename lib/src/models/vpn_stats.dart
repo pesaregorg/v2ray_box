@@ -66,4 +66,3 @@ class VpnStats {
         'uplinkTotal: $formattedUplinkTotal, downlinkTotal: $formattedDownlinkTotal)';
   }
 }
-

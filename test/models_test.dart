@@ -93,10 +93,7 @@ void main() {
     });
 
     test('fromJson handles null values', () {
-      final stats = VpnStats.fromJson({
-        'uplink': null,
-        'downlink': null,
-      });
+      final stats = VpnStats.fromJson({'uplink': null, 'downlink': null});
       expect(stats.uplink, 0);
       expect(stats.downlink, 0);
     });
@@ -135,7 +132,9 @@ void main() {
 
   group('VpnConfig', () {
     test('fromLink parses vless link', () {
-      final config = VpnConfig.fromLink('vless://uuid@server.com:443?security=tls#MyVPN');
+      final config = VpnConfig.fromLink(
+        'vless://uuid@server.com:443?security=tls#MyVPN',
+      );
       expect(config.protocol, 'vless');
       expect(config.server, 'server.com');
       expect(config.port, 443);
@@ -184,7 +183,10 @@ void main() {
       expect(VpnConfig.fromLink('vless://t').protocolDisplayName, 'VLESS');
       expect(VpnConfig.fromLink('trojan://t').protocolDisplayName, 'Trojan');
       expect(VpnConfig.fromLink('ss://t').protocolDisplayName, 'Shadowsocks');
-      expect(VpnConfig.fromLink('hysteria2://t').protocolDisplayName, 'Hysteria 2');
+      expect(
+        VpnConfig.fromLink('hysteria2://t').protocolDisplayName,
+        'Hysteria 2',
+      );
       expect(VpnConfig.fromLink('tuic://t').protocolDisplayName, 'TUIC');
     });
 
@@ -246,7 +248,10 @@ void main() {
     });
 
     test('fromJson parses correctly', () {
-      final traffic = TotalTraffic.fromJson({'upload': 5000, 'download': 10000});
+      final traffic = TotalTraffic.fromJson({
+        'upload': 5000,
+        'download': 10000,
+      });
       expect(traffic.upload, 5000);
       expect(traffic.download, 10000);
     });
@@ -354,7 +359,11 @@ void main() {
     });
 
     test('toJson produces correct keys', () {
-      final app = AppInfo(packageName: 'com.test', name: 'Test', isSystemApp: true);
+      final app = AppInfo(
+        packageName: 'com.test',
+        name: 'Test',
+        isSystemApp: true,
+      );
       final json = app.toJson();
       expect(json['package-name'], 'com.test');
       expect(json['name'], 'Test');
@@ -362,7 +371,11 @@ void main() {
     });
 
     test('toString contains package name', () {
-      final app = AppInfo(packageName: 'com.test', name: 'Test', isSystemApp: false);
+      final app = AppInfo(
+        packageName: 'com.test',
+        name: 'Test',
+        isSystemApp: false,
+      );
       expect(app.toString().contains('com.test'), isTrue);
     });
   });

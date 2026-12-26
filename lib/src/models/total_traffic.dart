@@ -6,10 +6,7 @@ class TotalTraffic {
   /// Total downloaded bytes (persisted across sessions)
   final int download;
 
-  const TotalTraffic({
-    this.upload = 0,
-    this.download = 0,
-  });
+  const TotalTraffic({this.upload = 0, this.download = 0});
 
   factory TotalTraffic.fromJson(Map<String, dynamic> json) {
     return TotalTraffic(
@@ -45,4 +42,3 @@ class TotalTraffic {
     return 'TotalTraffic(upload: $formattedUpload, download: $formattedDownload, total: $formattedTotal)';
   }
 }
-
