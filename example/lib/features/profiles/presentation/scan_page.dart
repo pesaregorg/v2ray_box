@@ -4,10 +4,13 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../../../core/widgets/layout.dart';
 
-/// Whether `mobile_scanner` exists for this platform. This is about that
-/// plugin, so `CoreInfo.capabilities` cannot answer it.
+/// Whether the camera can be used. This is about `mobile_scanner`, which has no
+/// Windows and Linux version, so `CoreInfo.capabilities` cannot answer it.
+///
+/// It runs on macOS too, but macOS ends an app that opens the camera without an
+/// `NSCameraUsageDescription` in `macos/Runner/Info.plist`. Add that first.
 bool get canScanQr => switch (defaultTargetPlatform) {
-  TargetPlatform.android || TargetPlatform.iOS || TargetPlatform.macOS => true,
+  TargetPlatform.android || TargetPlatform.iOS => true,
   _ => false,
 };
 

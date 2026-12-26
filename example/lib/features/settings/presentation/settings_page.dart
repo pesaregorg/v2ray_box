@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -89,6 +90,9 @@ class _Sections {
   /// The start and notification options exist on Android, and the package has
   /// no capability of their own for them; per-app proxy is Android's too.
   bool get android => info.supports(PlatformCapability.perApp);
+
+  /// The two tunnel options of iOS have no capability either.
+  bool get ios => defaultTargetPlatform == TargetPlatform.iOS;
 
   /// The system proxy exists on the desktop platforms.
   bool get desktop => info.supports(PlatformCapability.systemProxy);
@@ -322,7 +326,9 @@ class _Sections {
       if (desktop && !vpn)
         SwitchRow(
           title: 'Set the system proxy',
-          subtitle: 'Point this computer at the local port while connected',
+          subtitle: o.systemProxy && o.hasProxyAuth
+              ? 'Remove the user name: a system proxy cannot log in'
+              : 'Point this computer at the local port while connected',
           value: o.systemProxy,
           onChanged: (v) => options((o) => o.copyWith(systemProxy: v)),
         ),
@@ -427,6 +433,20 @@ class _Sections {
     return SettingSection(
       title: 'This device',
       children: [
+        if (ios && vpn) ...[
+          SwitchRow(
+            title: 'Block traffic without the tunnel',
+            subtitle: 'Until you disconnect',
+            value: a.killSwitch,
+            onChanged: (v) => changeApp((a) => a.copyWith(killSwitch: v)),
+          ),
+          SwitchRow(
+            title: 'Bring the tunnel back',
+            subtitle: 'After a crash or a restart of the phone',
+            value: a.onDemand,
+            onChanged: (v) => changeApp((a) => a.copyWith(onDemand: v)),
+          ),
+        ],
         if (android) ...[
           SwitchRow(
             title: 'Connect after a restart',

@@ -60,10 +60,18 @@ class EnginePanel extends ConsumerWidget {
     if (info != null && !info[settings.engine].available) {
       return '${engineName(settings.engine)} is not bundled with this app.';
     }
+    final desktop = info?.supports(PlatformCapability.systemProxy) ?? false;
     if (settings.mode == VpnMode.vpn) {
-      return 'VPN mode carries the traffic of the whole device.';
+      // Only the desktop platforms can set the system proxy, and only they ask.
+      return desktop
+          ? 'VPN mode carries the traffic of the whole computer. It asks for an '
+                'administrator password on every connect.'
+          : 'VPN mode carries the traffic of the whole device.';
     }
     final o = settings.options;
+    if (desktop && o.systemProxy) {
+      return 'Apps that follow the system proxy go through the server.';
+    }
     String address(int port) => port == 0 ? 'a free port' : '127.0.0.1:$port';
     return settings.engine == CoreEngine.xray
         ? 'Only apps that use the proxy at ${address(o.socksPort)} (SOCKS5) '

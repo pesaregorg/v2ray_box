@@ -27,6 +27,7 @@ class BoxSettingsRepository implements SettingsRepository {
       startOnBoot: app.startOnBoot,
       quickSettingsTile: app.quickSettingsTile,
     ),
+    ios: IosOptions(killSwitch: app.killSwitch, onDemand: app.onDemand),
   );
 
   Future<AppPreferences> _loadPreferences() async {

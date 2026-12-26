@@ -37,13 +37,15 @@ class AppSettings {
   );
 }
 
-/// Settings the plugin does not store: it takes the first three as arguments
-/// of `initialize`, and does not know the others.
+/// Settings the plugin does not store: it takes the first five as arguments of
+/// `initialize`, and does not know the others.
 class AppPreferences {
   const AppPreferences({
     this.startOnBoot = false,
     this.quickSettingsTile = false,
     this.speedInNotification = true,
+    this.killSwitch = false,
+    this.onDemand = false,
     this.subscriptionsThroughProxy = false,
     this.appearance = AppAppearance.system,
   });
@@ -52,6 +54,8 @@ class AppPreferences {
     startOnBoot: json['startOnBoot'] as bool? ?? false,
     quickSettingsTile: json['quickSettingsTile'] as bool? ?? false,
     speedInNotification: json['speedInNotification'] as bool? ?? true,
+    killSwitch: json['killSwitch'] as bool? ?? false,
+    onDemand: json['onDemand'] as bool? ?? false,
     subscriptionsThroughProxy:
         json['subscriptionsThroughProxy'] as bool? ?? false,
     appearance: AppAppearance.values.byName(
@@ -68,6 +72,12 @@ class AppPreferences {
   /// Android: show the speed in the notification.
   final bool speedInNotification;
 
+  /// iOS: block traffic while the tunnel is down.
+  final bool killSwitch;
+
+  /// iOS: let the system bring the tunnel back.
+  final bool onDemand;
+
   /// Download subscriptions through the running connection.
   final bool subscriptionsThroughProxy;
 
@@ -77,12 +87,16 @@ class AppPreferences {
     bool? startOnBoot,
     bool? quickSettingsTile,
     bool? speedInNotification,
+    bool? killSwitch,
+    bool? onDemand,
     bool? subscriptionsThroughProxy,
     AppAppearance? appearance,
   }) => AppPreferences(
     startOnBoot: startOnBoot ?? this.startOnBoot,
     quickSettingsTile: quickSettingsTile ?? this.quickSettingsTile,
     speedInNotification: speedInNotification ?? this.speedInNotification,
+    killSwitch: killSwitch ?? this.killSwitch,
+    onDemand: onDemand ?? this.onDemand,
     subscriptionsThroughProxy:
         subscriptionsThroughProxy ?? this.subscriptionsThroughProxy,
     appearance: appearance ?? this.appearance,
@@ -92,6 +106,8 @@ class AppPreferences {
     'startOnBoot': startOnBoot,
     'quickSettingsTile': quickSettingsTile,
     'speedInNotification': speedInNotification,
+    'killSwitch': killSwitch,
+    'onDemand': onDemand,
     'subscriptionsThroughProxy': subscriptionsThroughProxy,
     'appearance': appearance.name,
   };

@@ -41,7 +41,13 @@ class ConnectionController extends _$ConnectionController {
         final settings = s.value;
         return settings == null
             ? null
-            : (settings.engine, settings.mode, jsonEncode(settings.options));
+            : (
+                settings.engine,
+                settings.mode,
+                settings.app.killSwitch,
+                settings.app.onDemand,
+                jsonEncode(settings.options),
+              );
       }),
       (before, _) => _onSettings(before),
     );

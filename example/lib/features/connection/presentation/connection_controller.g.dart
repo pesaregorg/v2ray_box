@@ -110,7 +110,7 @@ final class ConnectionControllerProvider
 }
 
 String _$connectionControllerHash() =>
-    r'624985d605c590525f8951c738846515b5ed0b66';
+    r'fd759f533e8c1497bc8e7a50789ed8480d015a91';
 
 abstract class _$ConnectionController extends $Notifier<ConnectionInfo> {
   ConnectionInfo build();

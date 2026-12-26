@@ -152,6 +152,22 @@ void main() {
     expect(find.text('MTU'), findsNothing);
   });
 
+  testWidgets('tells a desktop user what VPN mode costs', (tester) async {
+    final platform = FakePlatform(
+      capabilities: const {
+        PlatformCapability.vpn,
+        PlatformCapability.proxy,
+        PlatformCapability.systemProxy,
+      },
+    )..settings['service_mode'] = 'proxy';
+    await open(tester, platform, size: desktop);
+    expect(find.textContaining('follow the system proxy'), findsOneWidget);
+    await tester.tap(find.text('VPN'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('administrator password'), findsOneWidget);
+    expect(platform.settings['service_mode'], 'vpn');
+  });
+
   testWidgets('stays usable where the platform is not supported', (
     tester,
   ) async {
