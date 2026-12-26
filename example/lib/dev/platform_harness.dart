@@ -116,7 +116,11 @@ class _HarnessState extends State<Harness> {
       _platform.watchStatus().listen((e) => _log('status: ${e.name}')),
       _platform.watchAlerts().listen((e) => _log('$e')),
       _platform.watchLogs().listen((e) => _log('log: $e')),
-      _platform.watchStats().listen((e) => _log('stats: up ${e.uplink} down ${e.downlink} total ${e.uplinkTotal}/${e.downlinkTotal}')),
+      _platform.watchStats().listen(
+        (e) => _log(
+          'stats: up ${e.uplink} down ${e.downlink} total ${e.uplinkTotal}/${e.downlinkTotal}',
+        ),
+      ),
     ]);
     _probe();
   }
@@ -126,6 +130,12 @@ class _HarnessState extends State<Harness> {
     await _run('setup', _setup);
     await _run('queries', _queries);
     await _run('aux', _aux);
+    // --dart-define=START=true shows how a start fails without a real device.
+    if (const bool.fromEnvironment('START')) {
+      await _run('start', () => _start(CoreEngine.xray, VpnMode.vpn));
+      await _run('permission', _platform.requestVpnPermission);
+      await _run('stop', _platform.stop);
+    }
   }
 
   @override
@@ -163,7 +173,10 @@ class _HarnessState extends State<Harness> {
       config: engine == CoreEngine.xray ? _xray(mode) : _singbox(mode),
       tun: mode == VpnMode.vpn ? const TunSpec() : null,
       stats: engine == CoreEngine.xray
-          ? const StatsSpec(type: StatsSpec.typeXray, address: '127.0.0.1:49227')
+          ? const StatsSpec(
+              type: StatsSpec.typeXray,
+              address: '127.0.0.1:49227',
+            )
           : null,
       session: 'harness ${engine.value} ${mode.value}',
     ),
@@ -187,8 +200,14 @@ class _HarnessState extends State<Harness> {
   }
 
   Future<Object?> _aux() async {
-    final invalid = await _platform.validateConfig(CoreEngine.singbox, '{"x":1}');
-    final valid = await _platform.validateConfig(CoreEngine.singbox, _auxConfig);
+    final invalid = await _platform.validateConfig(
+      CoreEngine.singbox,
+      '{"x":1}',
+    );
+    final valid = await _platform.validateConfig(
+      CoreEngine.singbox,
+      _auxConfig,
+    );
     final handle = await _platform.startAuxCore(CoreEngine.singbox, _auxConfig);
     String second;
     try {
@@ -198,7 +217,12 @@ class _HarnessState extends State<Harness> {
       second = e.code;
     }
     await _platform.stopAuxCore(handle);
-    return {'invalid': invalid, 'valid': valid, 'handle': handle, 'second': second};
+    return {
+      'invalid': invalid,
+      'valid': valid,
+      'handle': handle,
+      'second': second,
+    };
   }
 
   @override
@@ -220,7 +244,8 @@ class _HarnessState extends State<Harness> {
                 child: const Text('stop'),
               ),
               OutlinedButton(
-                onPressed: () => _run('permission', _platform.requestVpnPermission),
+                onPressed: () =>
+                    _run('permission', _platform.requestVpnPermission),
                 child: const Text('permission'),
               ),
               OutlinedButton(
