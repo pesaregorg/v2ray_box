@@ -30,6 +30,7 @@ Builds Libbox.xcframework into <project-root>/ios/Frameworks/.
 
 Needs Xcode and Go 1.21 or newer; the exact Go toolchain is downloaded by Go.
 gomobile is installed into a temporary directory, never into ~/go/bin.
+CORE_GOPROXY overrides the Go module proxy used for the build.
 USAGE
 }
 
@@ -84,6 +85,9 @@ fi
 GOMODCACHE="$(go env GOMODCACHE)"
 export GOMODCACHE GOPATH="$WORK/gopath" GOTOOLCHAIN="$GO_TOOLCHAIN"
 export GOBIN="$GOPATH/bin"
+# Upstream rebases its forks, so pinned commits (cronet-go) can vanish from git
+# while the module proxy still has them. go.sum verifies what it serves.
+export GOPROXY="${CORE_GOPROXY:-https://proxy.golang.org,direct}"
 export PATH="$GOBIN:$PATH"
 cd "$SOURCE_DIR"
 log "Installing sagernet/gomobile $GOMOBILE_VERSION into a private GOBIN"

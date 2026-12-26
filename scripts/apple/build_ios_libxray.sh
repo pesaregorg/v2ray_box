@@ -27,6 +27,7 @@ Builds LibXray.xcframework into <project-root>/ios/Frameworks/.
 
 Needs Xcode and Go 1.21 or newer; the exact Go toolchain is downloaded by Go.
 The Xray-core version is the one libXray pins in its go.mod.
+CORE_GOPROXY overrides the Go module proxy used for the build.
 USAGE
 }
 
@@ -71,6 +72,10 @@ if [[ -z "$SOURCE_DIR" ]]; then
   git -C "$SOURCE_DIR" checkout -q FETCH_HEAD
 fi
 [[ -f "$SOURCE_DIR/cgo_bridge/main.go" ]] || err "Not a libXray checkout: $SOURCE_DIR"
+
+# Upstream tags and commits that go.sum pins can move or vanish in git while the
+# module proxy still has them. go.sum verifies what it serves.
+export GOPROXY="${CORE_GOPROXY:-https://proxy.golang.org,direct}"
 
 # Same flags as libXray's build/app/apple_go.py, limited to iOS.
 build_slice() { # sdk goarch arch
